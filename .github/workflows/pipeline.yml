@@ -4,7 +4,8 @@ name: closer-pipeline
 # rebuild lead journeys, and start the free Kaggle GPU only when recordings are waiting to be transcribed.
 on:
   schedule:
-    - cron: "17 */2 * * *"
+    - cron: "7,37 3-16 * * *"
+    - cron: "17 17-23,0-2 * * *"
   workflow_dispatch:
     inputs:
       skip_gpu:
@@ -27,6 +28,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       DRIVE_FOLDER_IDS: ${{ secrets.DRIVE_FOLDER_IDS }}
+      BACKFILL_DAYS: ${{ vars.BACKFILL_DAYS }}
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
       GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
