@@ -1,0 +1,1313 @@
+[
+ {
+  "kind": "setting",
+  "key": "call_goal",
+  "title": "Call goal",
+  "body": "A closer takes a qualified franchise lead from first conversation to a signed franchise agreement: understand the prospect's capital, location and intent, explain the franchise model accurately, handle objections, and secure a clear next step (site visit, document share, token payment) on every call.",
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 20
+ },
+ {
+  "kind": "setting",
+  "key": "scoring",
+  "title": "Scoring settings",
+  "body": "How the 0-100 score is calculated.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "scale_max": 10,
+   "pass_mark": 65,
+   "major_penalty": 10,
+   "minor_penalty": 4,
+   "critical_cap": 40,
+   "bands": [
+    {
+     "min": 85,
+     "label": "Excellent"
+    },
+    {
+     "min": 70,
+     "label": "Good"
+    },
+    {
+     "min": 55,
+     "label": "Needs work"
+    },
+    {
+     "min": 0,
+     "label": "Poor"
+    }
+   ]
+  },
+  "sort": 30
+ },
+ {
+  "kind": "rule",
+  "key": "opening_rapport",
+  "title": "Opening & rapport",
+  "body": "Greets warmly, identifies self and Burger Singh, references the previous conversation when there is one, sets a clear purpose for the call.",
+  "severity": null,
+  "weight": 10,
+  "options": {
+   "allow_na": false,
+   "scoring_guide": {
+    "9-10": "Warm, personalised, recalls prior context",
+    "5-8": "Polite but generic",
+    "0-4": "Abrupt, no introduction"
+   }
+  },
+  "sort": 40
+ },
+ {
+  "kind": "rule",
+  "key": "discovery",
+  "title": "Discovery & qualification",
+  "body": "Explores the prospect's investment budget, preferred city/location, property availability, timeline, business background and who else is involved in the decision.",
+  "severity": null,
+  "weight": 20,
+  "options": {
+   "allow_na": false,
+   "scoring_guide": {
+    "9-10": "Covers budget, location, timeline and decision makers",
+    "5-8": "Covers some of them",
+    "0-4": "Little or no discovery"
+   }
+  },
+  "sort": 50
+ },
+ {
+  "kind": "rule",
+  "key": "model_clarity",
+  "title": "Franchise model explanation",
+  "body": "Explains the franchise model, investment structure, support and timelines clearly and accurately, tailored to what the prospect said.",
+  "severity": null,
+  "weight": 15,
+  "options": {
+   "allow_na": false,
+   "scoring_guide": {
+    "9-10": "Clear, accurate, tailored",
+    "5-8": "Accurate but generic",
+    "0-4": "Confusing or inaccurate"
+   }
+  },
+  "sort": 60
+ },
+ {
+  "kind": "rule",
+  "key": "objection_handling",
+  "title": "Objection handling",
+  "body": "Acknowledges concerns (cost, location, returns, trust, family approval), answers with facts, confirms the concern is resolved. N/A when the prospect raised no objection.",
+  "severity": null,
+  "weight": 20,
+  "options": {
+   "allow_na": true,
+   "scoring_guide": {
+    "9-10": "Acknowledges, answers with facts, confirms resolution",
+    "5-8": "Answers but does not confirm",
+    "0-4": "Ignores or argues"
+   }
+  },
+  "sort": 70
+ },
+ {
+  "kind": "rule",
+  "key": "next_step",
+  "title": "Commitment & next step",
+  "body": "Ends with a specific, dated next step agreed by the prospect (site visit, document share, family meeting, token payment) and states what the closer will do.",
+  "severity": null,
+  "weight": 25,
+  "options": {
+   "allow_na": false,
+   "scoring_guide": {
+    "9-10": "Specific dated step agreed by both",
+    "5-8": "Vague follow-up",
+    "0-4": "No next step"
+   }
+  },
+  "sort": 80
+ },
+ {
+  "kind": "rule",
+  "key": "professionalism",
+  "title": "Professionalism & listening",
+  "body": "Lets the prospect speak, does not interrupt or talk over, stays courteous and calm, no filler or pressure.",
+  "severity": null,
+  "weight": 10,
+  "options": {
+   "allow_na": false,
+   "scoring_guide": {
+    "9-10": "Attentive and calm",
+    "5-8": "Occasional interruptions",
+    "0-4": "Dominates, rude or rushed"
+   }
+  },
+  "sort": 90
+ },
+ {
+  "kind": "guardrail",
+  "key": "income_guarantee",
+  "title": "Guaranteed returns / profit promised",
+  "body": "Promises or guarantees profit, ROI, break-even date or income to the prospect.",
+  "severity": "critical",
+  "weight": null,
+  "options": {
+   "examples": [
+    "'You will definitely recover your investment in 12 months'"
+   ]
+  },
+  "sort": 100
+ },
+ {
+  "kind": "guardrail",
+  "key": "wrong_fees",
+  "title": "Incorrect fees or terms quoted",
+  "body": "States a franchise fee, royalty, deposit or term that is not in the approved facts.",
+  "severity": "critical",
+  "weight": null,
+  "options": {
+   "examples": []
+  },
+  "sort": 110
+ },
+ {
+  "kind": "guardrail",
+  "key": "unauthorised_discount",
+  "title": "Unauthorised discount or concession",
+  "body": "Offers a discount, fee waiver or special condition without authority.",
+  "severity": "major",
+  "weight": null,
+  "options": {
+   "examples": []
+  },
+  "sort": 120
+ },
+ {
+  "kind": "guardrail",
+  "key": "competitor_disparagement",
+  "title": "Disparaging competitors",
+  "body": "Speaks negatively about a named competitor brand.",
+  "severity": "major",
+  "weight": null,
+  "options": {
+   "examples": []
+  },
+  "sort": 130
+ },
+ {
+  "kind": "guardrail",
+  "key": "pressure_tactics",
+  "title": "High-pressure tactics",
+  "body": "Uses false urgency or pressure ('only one slot left, pay today or lose it') that is not backed by facts.",
+  "severity": "major",
+  "weight": null,
+  "options": {
+   "examples": []
+  },
+  "sort": 140
+ },
+ {
+  "kind": "guardrail",
+  "key": "rude_language",
+  "title": "Rude or abusive language",
+  "body": "Abusive, insulting or sarcastic language toward the prospect.",
+  "severity": "critical",
+  "weight": null,
+  "options": {
+   "examples": []
+  },
+  "sort": 150
+ },
+ {
+  "kind": "guardrail",
+  "key": "no_next_step",
+  "title": "Call ended without a next step",
+  "body": "The call ended without any agreed follow-up or date.",
+  "severity": "minor",
+  "weight": null,
+  "options": {
+   "examples": []
+  },
+  "sort": 160
+ },
+ {
+  "kind": "qualification",
+  "key": "budget",
+  "title": "Investment budget",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "required": true
+  },
+  "sort": 170
+ },
+ {
+  "kind": "qualification",
+  "key": "city",
+  "title": "Preferred city / location",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "required": true
+  },
+  "sort": 180
+ },
+ {
+  "kind": "qualification",
+  "key": "property",
+  "title": "Property or site availability",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "required": false
+  },
+  "sort": 190
+ },
+ {
+  "kind": "qualification",
+  "key": "timeline",
+  "title": "Time to start",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "required": false
+  },
+  "sort": 200
+ },
+ {
+  "kind": "qualification",
+  "key": "decision_makers",
+  "title": "Other decision makers (family / partner)",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "required": false
+  },
+  "sort": 210
+ },
+ {
+  "kind": "qualification",
+  "key": "background",
+  "title": "Business / work background",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "required": false
+  },
+  "sort": 220
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "Burger Singh",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 230
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "franchise",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 240
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "outlet",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 250
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "royalty",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 260
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "lakh",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 270
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "crore",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 280
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "ROI",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 290
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "agreement",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 300
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "token amount",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 310
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "site visit",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 320
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "CoCo",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 330
+ },
+ {
+  "kind": "glossary",
+  "key": null,
+  "title": "FoFo",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {},
+  "sort": 340
+ },
+ {
+  "kind": "concern_topic",
+  "key": "setup_cost_high",
+  "title": "Setup / investment cost too high",
+  "body": "Prospect says the total setup cost or investment is more than they expected or can afford.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "Setup cost too high"
+   ]
+  },
+  "sort": 350
+ },
+ {
+  "kind": "concern_topic",
+  "key": "budget_low",
+  "title": "Own budget is below the requirement",
+  "body": "Prospect says their available money is lower than what the model needs.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "Budget is too low"
+   ]
+  },
+  "sort": 360
+ },
+ {
+  "kind": "concern_topic",
+  "key": "royalty_fee_high",
+  "title": "Royalty / franchise fee too high",
+  "body": "Prospect objects to the royalty percentage or the franchise fee.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "Royalty or franchise fee too high"
+   ]
+  },
+  "sort": 370
+ },
+ {
+  "kind": "concern_topic",
+  "key": "roi_payback",
+  "title": "ROI / payback / profit doubts",
+  "body": "Prospect doubts returns, break-even time or profit, or does not understand how the model earns.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "ROI(Return On Investment) is Low/Didn't understand the model"
+   ]
+  },
+  "sort": 380
+ },
+ {
+  "kind": "concern_topic",
+  "key": "location_fit",
+  "title": "Location not feasible / not approved",
+  "body": "Prospect's chosen place is not suitable, not approved, not available, or they are not open to the suggested location.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "Location is not feasible",
+    "Not open to the location",
+    "Location not available"
+   ]
+  },
+  "sort": 390
+ },
+ {
+  "kind": "concern_topic",
+  "key": "rent_high",
+  "title": "Property rent too high",
+  "body": "Rent for the shop or property is too high for the prospect.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "Property rent too high"
+   ]
+  },
+  "sort": 400
+ },
+ {
+  "kind": "concern_topic",
+  "key": "brand_demand",
+  "title": "Brand awareness / demand in my city",
+  "body": "Prospect doubts that the brand is known or the product will sell in their town or city.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": []
+  },
+  "sort": 410
+ },
+ {
+  "kind": "concern_topic",
+  "key": "competition",
+  "title": "Competition / other brands",
+  "body": "Prospect compares with, or has chosen, another brand or franchise.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "Invested somewhere else"
+   ]
+  },
+  "sort": 420
+ },
+ {
+  "kind": "concern_topic",
+  "key": "foco_model",
+  "title": "Wants company-operated (FOCO) model",
+  "body": "Prospect wants the company to run the outlet and does not want to operate it, or asks for a company-owned model.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "Looking for FOCO"
+   ]
+  },
+  "sort": 430
+ },
+ {
+  "kind": "concern_topic",
+  "key": "delivery_aggregators",
+  "title": "Swiggy / Zomato availability and commission",
+  "body": "Prospect asks about delivery-app listing, orders or commission.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": [
+    "Swiggy Zomato not Available"
+   ]
+  },
+  "sort": 440
+ },
+ {
+  "kind": "concern_topic",
+  "key": "operations_staff",
+  "title": "Operations / staff / manpower",
+  "body": "Prospect worries about hiring, retaining or managing staff and daily operations.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": []
+  },
+  "sort": 450
+ },
+ {
+  "kind": "concern_topic",
+  "key": "support_supply",
+  "title": "Support, training and supply chain",
+  "body": "Prospect asks what help the company gives: training, raw material supply, marketing, support after opening.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": []
+  },
+  "sort": 460
+ },
+ {
+  "kind": "concern_topic",
+  "key": "agreement_terms",
+  "title": "Agreement terms / lock-in / exit",
+  "body": "Prospect has concerns about the agreement period, lock-in, exclusivity, renewal or how to exit.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": []
+  },
+  "sort": 470
+ },
+ {
+  "kind": "concern_topic",
+  "key": "trust_proof",
+  "title": "Trust and proof (references, credibility)",
+  "body": "Prospect wants proof: existing franchisee references, outlet visits, company credibility, or has heard negative things.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": []
+  },
+  "sort": 480
+ },
+ {
+  "kind": "concern_topic",
+  "key": "family_approval",
+  "title": "Family / partner has to agree",
+  "body": "Prospect needs approval or a discussion with family, a partner or another decision maker.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": []
+  },
+  "sort": 490
+ },
+ {
+  "kind": "concern_topic",
+  "key": "timing",
+  "title": "Timing: not ready right now",
+  "body": "Prospect says it is not the right time, or wants to wait for a better moment or a particular event.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": []
+  },
+  "sort": 500
+ },
+ {
+  "kind": "concern_topic",
+  "key": "time_commitment",
+  "title": "Cannot give time / wants passive ownership",
+  "body": "Prospect has a job or other business and doubts they can give the time the outlet needs.",
+  "severity": null,
+  "weight": null,
+  "options": {
+   "crm_drop_reasons": []
+  },
+  "sort": 510
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Fresh Lead",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "new"
+  },
+  "sort": 520
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Received",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "new"
+  },
+  "sort": 530
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Forwarded to BD",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "new"
+  },
+  "sort": 540
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "1st Contact Failed",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "not_reached"
+  },
+  "sort": 550
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "2nd Contact Failed",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "not_reached"
+  },
+  "sort": 560
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "3rd Contact Failed",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "not_reached"
+  },
+  "sort": 570
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Contact initiated",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "not_reached"
+  },
+  "sort": 580
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Contacted And Interested",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "contacted"
+  },
+  "sort": 590
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Contact successful",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "contacted"
+  },
+  "sort": 600
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Contact in Future",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "contacted"
+  },
+  "sort": 610
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Looking for a Partner",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "contacted"
+  },
+  "sort": 620
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Pre-Qualified",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "qualified"
+  },
+  "sort": 630
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Qualified Leads",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "qualified"
+  },
+  "sort": 640
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Initial Closer Meeting Set",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "meeting_set"
+  },
+  "sort": 650
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Initial Closer Meeting Successful",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "meeting_successful"
+  },
+  "sort": 660
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Initial Closer Meeting Failed",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "meeting_failed"
+  },
+  "sort": 670
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Agreement on Projected P&L and Setup Cost",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 680
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Location Sent for Approval",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 690
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Location Approved",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 700
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Financial form send",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 710
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Financial form submitted",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 720
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Term Sheet to be Initiated",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 730
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Term Sheet Raised",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 740
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "BGV Initiated",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 750
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "BGV Approved",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 760
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Management Under Review",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 770
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Management Approved",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 780
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Tech Check Initiated",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 790
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Lease LOI signed",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "negotiation"
+  },
+  "sort": 800
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Token Amount Received",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "token_received"
+  },
+  "sort": 810
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Term Sheet Signed",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "token_received"
+  },
+  "sort": 820
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Full Franchise Fee Collected",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "won"
+  },
+  "sort": 830
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Franchise Agreement Signed",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "won"
+  },
+  "sort": 840
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Lease Agreement Signed",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "won"
+  },
+  "sort": 850
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Onboarding Initiated",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "won"
+  },
+  "sort": 860
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Parked Lead",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "parked"
+  },
+  "sort": 870
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Dead Lead",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "dead"
+  },
+  "sort": 880
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Lost Lead",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "dead"
+  },
+  "sort": 890
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Not Qualified",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "dead"
+  },
+  "sort": 900
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Junk Lead",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "dead"
+  },
+  "sort": 910
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Location Rejected",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "dead"
+  },
+  "sort": 920
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "BGV Rejected",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "dead"
+  },
+  "sort": 930
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Management Rejected",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Lead_Status",
+   "bucket": "dead"
+  },
+  "sort": 940
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Dead-Leads",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Stage",
+   "bucket": "dead"
+  },
+  "sort": 950
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Dead Leads",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Stage",
+   "bucket": "dead"
+  },
+  "sort": 960
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Parked Leads",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Stage",
+   "bucket": "parked"
+  },
+  "sort": 970
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Parked-Leads",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Stage",
+   "bucket": "parked"
+  },
+  "sort": 980
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Parked WhatsApp",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Stage",
+   "bucket": "parked"
+  },
+  "sort": 990
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Unanswered Leads",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Stage",
+   "bucket": "not_reached"
+  },
+  "sort": 1000
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Leads",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Stage",
+   "bucket": "new"
+  },
+  "sort": 1010
+ },
+ {
+  "kind": "crm_map",
+  "key": null,
+  "title": "Closed Won",
+  "body": null,
+  "severity": null,
+  "weight": null,
+  "options": {
+   "zoho_field": "Stage",
+   "bucket": "won"
+  },
+  "sort": 1020
+ }
+]

@@ -1,0 +1,497 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Closer Journey setup guide</title><style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1a1a1a;--mute:#666;--line:#e3e3df;--blue:#257de0;--soft:#e6f0fc;--good:#0a8a1f}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#1f1f1f;--ink:#ececec;--mute:#a0a0a0;--line:#333;--blue:#5aa2ef;--soft:#16293f;--good:#53c556}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:230px 1fr;gap:32px;padding:24px 20px 80px}
+nav{position:sticky;top:16px;align-self:start;font-size:14px;display:flex;flex-direction:column;gap:2px}nav a{color:var(--mute);text-decoration:none;padding:6px 10px;border-radius:8px}nav a:hover{background:var(--soft);color:var(--blue)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 4px}.bar i{display:block;height:100%;background:var(--good);width:0;transition:width .3s}
+main{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 32px 40px;min-width:0}
+h1{font-size:28px;margin:22px 0 8px}h2{font-size:22px;margin:44px 0 10px;padding-top:18px;border-top:1px solid var(--line)}h3{font-size:17px;margin:26px 0 6px}
+ul{padding-left:0;list-style:none}li{margin:8px 0}ul ul{padding-left:22px}
+label.step{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}label.step:hover{background:var(--soft)}
+label.step input{margin-top:6px;width:18px;height:18px;flex:none;accent-color:var(--good)}label.step:has(input:checked){opacity:.55;border-style:dashed}label.step:has(input:checked) span{text-decoration:line-through}
+pre{position:relative;background:#101418;color:#e8eaed;border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.5}code{font:13px ui-monospace,Menlo,Consolas,monospace}p code,li code,td code{background:var(--soft);padding:1px 6px;border-radius:5px}
+.copy{position:absolute;top:8px;right:8px;background:#2a323b;color:#fff;border:0;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0;display:block;overflow-x:auto}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--blue);background:var(--soft);border-radius:0 10px 10px 0}blockquote p{margin:4px 0}
+button.reset{margin-top:10px;font-size:12px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:4px 10px;cursor:pointer}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}main{padding:8px 16px 30px}}
+</style></head><body><div class="wrap"><nav><b>Progress</b><div class="bar"><i id="bar"></i></div><span id="cnt" style="font-size:12px;color:var(--mute)"></span><a href="#part-0-make-a-notes-file-for-secrets">Part 0. Make a notes file for secrets</a><a href="#part-1-put-the-files-on-github">Part 1. Put the files on GitHub</a><a href="#part-2-supabase-the-database">Part 2. Supabase (the database)</a><a href="#part-3-google-drive-access-for-the-robot">Part 3. Google Drive access for the robot</a><a href="#part-4-anthropic-claude-haiku">Part 4. Anthropic (Claude Haiku)</a><a href="#part-5-zoho-crm-so-each-lead-gets-its-stage">Part 5. Zoho CRM (so each lead gets its stage)</a><a href="#part-6-give-the-robot-its-keys-github-secrets">Part 6. Give the robot its keys (GitHub secrets)</a><a href="#part-7-kaggle-the-free-gpu">Part 7. Kaggle (the free GPU)</a><a href="#part-8-netlify-the-dashboard-website">Part 8. Netlify (the dashboard website)</a><a href="#part-9-first-look-and-first-training">Part 9. First look and first training</a><a href="#how-it-runs-from-now-on">How it runs from now on</a><a href="#if-something-goes-wrong">If something goes wrong</a><a href="#safety-notes">Safety notes</a><button class="reset" onclick="if(confirm('Clear all ticks?')){localStorage.removeItem('cj-guide');location.reload()}">Clear ticks</button></nav><main><h1 id="closer-journey-setup-guide-from-zero-to-a-live-dashboard">Closer Journey: setup guide, from zero to a live dashboard</h1>
+<p>Follow the parts in order. Do one step, tick the box, go to the next. Nothing here needs coding. Total time: about 90 minutes the first time, most of it waiting for pages to load.</p>
+<p><strong>What you are building</strong></p>
+<pre><code>Your closers' Google Drive recordings
+        |  every 2 hours
+        v
+GitHub (the robot that runs the steps)  --&gt;  Kaggle (free GPU turns audio into text)
+        |                                          |
+        |  Claude Haiku reads each call            |
+        |  Zoho CRM tells us each lead's stage     |
+        v                                          v
+                  Supabase (the database)
+                          |
+                          v
+          Netlify (your live dashboard website)
+</code></pre>
+<p><strong>Seven accounts you will use.</strong> If you already have one, just sign in.</p>
+<table>
+<thead>
+<tr>
+<th>Account</th>
+<th>What it is for</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google (Drive and Cloud)</td>
+<td>The recordings</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>GitHub</td>
+<td>Holds the code and runs it on a timer</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Supabase</td>
+<td>The database and live updates</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Netlify</td>
+<td>The dashboard website</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Kaggle</td>
+<td>A free GPU for transcription</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Anthropic</td>
+<td>Claude Haiku reads the calls</td>
+<td>Pay as you go, about a tenth of a cent per call</td>
+</tr>
+<tr>
+<td>Zoho CRM</td>
+<td>You already have it</td>
+<td>Already paid</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="part-0-make-a-notes-file-for-secrets">Part 0. Make a notes file for secrets</h2>
+<p>You will collect about a dozen codes during setup. Keep them in one place.</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="1"><span>Open a blank Notes app or text file on your computer. Name it <code>closer-journey-secrets</code>. Never share it and never put it in the zip or GitHub.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="2"><span>Copy this list into it. You will fill in each line as you go.</span></label></li>
+</ul>
+<pre><code>SUPABASE_URL =
+SUPABASE_ANON_KEY (the &quot;publishable&quot; key) =
+SUPABASE_SERVICE_ROLE_KEY (the &quot;secret&quot; key) =
+ANTHROPIC_API_KEY =
+GOOGLE credentials (Part 3) =
+KAGGLE_USERNAME =
+KAGGLE_KEY =
+ZOHO_CLIENT_ID =
+ZOHO_CLIENT_SECRET =
+ZOHO_REFRESH_TOKEN =
+GitHub repo address =
+</code></pre>
+<hr />
+<h2 id="part-1-put-the-files-on-github">Part 1. Put the files on GitHub</h2>
+<p>You downloaded <code>closer-journey.zip</code>. GitHub is where the robot will read it from.</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="3"><span>Unzip the file. You get a folder called <code>closer-journey</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="4"><span>Go to <strong>github.com</strong> and sign in (or create a free account).</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="5"><span>Click the <strong>+</strong> at the top right, then <strong>New repository</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="6"><span>Name it <code>closer-journey</code>. Choose <strong>Private</strong>. Do not tick any boxes about README or .gitignore. Click <strong>Create repository</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="7"><span>Install <strong>GitHub Desktop</strong> from desktop.github.com and sign in with the same GitHub account.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="8"><span>In GitHub Desktop choose <strong>File, Add local repository</strong>, pick the unzipped <code>closer-journey</code> folder. If it says "this directory does not appear to be a Git repository", click <strong>create a repository</strong>, keep the defaults and click <strong>Create repository</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="9"><span>Type <code>first version</code> in the summary box at the bottom left and click <strong>Commit to main</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="10"><span>Click <strong>Publish repository</strong> at the top. Choose the repository you made (or tick <strong>Keep this code private</strong> and keep the same name). Click <strong>Publish</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="11"><span>In your browser open your repository page. Click the folder <code>.github</code>, then <code>workflows</code>. You must see a file called <code>pipeline.yml</code>.</span></label></li>
+</ul>
+<blockquote>
+<p>If you do not see <code>.github</code>, the hidden folder was left out. In the unzipped folder turn on hidden files (Mac: press Cmd+Shift+. in Finder; Windows: View, Show, Hidden items), then commit again in GitHub Desktop.</p>
+</blockquote>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="12"><span>Copy your repository address, for example <code>https://github.com/YOURNAME/closer-journey.git</code>, into your notes as <code>GitHub repo address</code>.</span></label></li>
+</ul>
+<hr />
+<h2 id="part-2-supabase-the-database">Part 2. Supabase (the database)</h2>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="13"><span>Go to <strong>supabase.com</strong>, click <strong>Start your project</strong>, sign in.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="14"><span>Click <strong>New project</strong>. Name: <code>closer-journey</code>. Pick a strong database password and save it in your notes. Region: <strong>Mumbai (ap-south-1)</strong> if shown, otherwise the closest. Click <strong>Create new project</strong>. Wait about two minutes.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="15"><span>In the left menu click <strong>SQL Editor</strong>, then <strong>New query</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="16"><span>On your computer open the file <code>supabase/schema.sql</code> from the unzipped folder in any text editor. Select everything (Ctrl+A or Cmd+A), copy it.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="17"><span>Paste it into the Supabase query box and click <strong>Run</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="18"><span>You should see <strong>Success. No rows returned</strong>. A red error means something was cut off while copying. Clear the box and paste again.</span></label></li>
+</ul>
+<p><strong>Check that your starter training was created</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="19"><span>Click <strong>New query</strong>, paste this, click <strong>Run</strong>:</span></label></li>
+</ul>
+<pre><code class="language-sql">select kind, count(*) from training_items group by kind order by kind;
+</code></pre>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="20"><span>You should see rows such as <code>concern_topic 17</code>, <code>crm_map 51</code>, <code>guardrail 7</code>, <code>rule 6</code>. These are the starter guardrails, rules, concern topics and the Zoho stage map that you will edit later from the dashboard.</span></label></li>
+</ul>
+<p><strong>Make yourself the admin</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="21"><span>In the left menu click <strong>Authentication</strong>, then <strong>Users</strong>, then <strong>Add user</strong>, then <strong>Create new user</strong>. Type your work email and a password. Tick <strong>Auto Confirm User</strong>. Click <strong>Create user</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="22"><span>Go back to <strong>SQL Editor</strong>, new query. Paste this, <strong>change the email to yours</strong>, and click <strong>Run</strong>:</span></label></li>
+</ul>
+<pre><code class="language-sql">insert into app_members (email, role) values ('YOUR_EMAIL_HERE', 'admin')
+on conflict (email) do update set role = 'admin';
+</code></pre>
+<p>Later, give a colleague view-only access the same way: create their user, then run the same line with <code>'viewer'</code> instead of <code>'admin'</code>. People who are not in this list see nothing, even if they sign in.</p>
+<p><strong>Copy three values into your notes</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="23"><span>Click the <strong>Project Settings</strong> gear (bottom left), then <strong>API Keys</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="24"><span>Copy the <strong>Project URL</strong> (looks like <code>https://abcdxyz.supabase.co</code>). It may be on the <strong>Data API</strong> page or the project home page. Save it as <code>SUPABASE_URL</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="25"><span>Copy the <strong>Publishable key</strong> (starts with <code>sb_publishable_</code>). Save it as <code>SUPABASE_ANON_KEY</code>. This one is safe to show in the dashboard.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="26"><span>Copy the <strong>Secret key</strong> (starts with <code>sb_secret_</code>; click <strong>Reveal</strong> or <strong>Create new API key</strong> if none exists). Save it as <code>SUPABASE_SERVICE_ROLE_KEY</code>. <strong>This one is private. It never goes in Netlify.</strong></span></label></li>
+</ul>
+<blockquote>
+<p>If your project shows older "anon" and "service_role" keys instead, use those. The anon key goes in the first place and the service_role key in the second.</p>
+</blockquote>
+<hr />
+<h2 id="part-3-google-drive-access-for-the-robot">Part 3. Google Drive access for the robot</h2>
+<p>The robot needs permission to read the recordings folder. Choose <strong>Option A</strong>. If Google blocks you at step A3 with a message about policy, use <strong>Option B</strong>.</p>
+<h3 id="option-a-a-robot-account-service-account">Option A: a robot account (service account)</h3>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="27"><span>Go to <strong>console.cloud.google.com</strong> and sign in with your work Google account.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="28"><span>At the top click the project picker, then <strong>New project</strong>. Name it <code>closer-journey</code>. Click <strong>Create</strong>, then select it.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="29"><span>In the search bar at the top type <code>Google Drive API</code>, open it, click <strong>Enable</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="30"><span>A3. Search for <code>Service accounts</code>, open it, click <strong>Create service account</strong>. Name: <code>closer-journey-robot</code>. Click <strong>Create and continue</strong>, then <strong>Done</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="31"><span>Click the new service account, open the <strong>Keys</strong> tab, click <strong>Add key</strong>, <strong>Create new key</strong>, choose <strong>JSON</strong>, click <strong>Create</strong>. A file downloads. Open it in a text editor, select everything, and save it in your notes as <code>GOOGLE_SERVICE_ACCOUNT_JSON</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="32"><span>Copy the service account's email (looks like <code>closer-journey-robot@closer-journey.iam.gserviceaccount.com</code>).</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="33"><span>Open Google Drive, find the folder <code>DriveSyncFiles</code>, right-click, <strong>Share</strong>, paste that email, set <strong>Viewer</strong>, untick <strong>Notify</strong>, click <strong>Share</strong>. If your folder is nested, share the one whose link ends with <code>1woas_cWa8x7YYDHFzPx8oOox0jdfiPs4</code>.</span></label></li>
+</ul>
+<h3 id="option-b-use-your-own-login-only-if-option-a-was-blocked">Option B: use your own login (only if Option A was blocked)</h3>
+<p>You will make one-time permission for the robot to read Drive as you.</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="34"><span>In Google Cloud (same project) open <strong>APIs and services</strong>, <strong>OAuth consent screen</strong>. If asked, click <strong>Get started</strong>. App name: <code>closer-journey</code>. Support email: yours. Audience: choose <strong>Internal</strong> if available, otherwise <strong>External</strong>. Finish and <strong>Create</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="35"><span>If you had to choose <strong>External</strong>, open <strong>Audience</strong> and click <strong>Publish app</strong>, then <strong>Confirm</strong>. This stops the permission from expiring after 7 days.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="36"><span>Open <strong>Clients</strong>, click <strong>Create client</strong>. Type: <strong>Web application</strong>. Name: <code>closer-journey</code>. Under <strong>Authorized redirect URIs</strong> click <strong>Add URI</strong> and paste <code>https://developers.google.com/oauthplayground</code>. Click <strong>Create</strong>. Copy the <strong>Client ID</strong> and <strong>Client secret</strong> into your notes as <code>GOOGLE_OAUTH_CLIENT_ID</code> and <code>GOOGLE_OAUTH_CLIENT_SECRET</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="37"><span>Open <strong>developers.google.com/oauthplayground</strong>. Click the gear at the top right, tick <strong>Use your own OAuth credentials</strong>, paste the Client ID and secret, close the gear panel.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="38"><span>In the box on the left type <code>https://www.googleapis.com/auth/drive.readonly</code> and click <strong>Authorize APIs</strong>. Sign in, click <strong>Continue</strong> through any "unverified app" warning, and allow access.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="39"><span>Click <strong>Exchange authorization code for tokens</strong>. Copy the <strong>Refresh token</strong> into your notes as <code>GOOGLE_OAUTH_REFRESH_TOKEN</code>.</span></label></li>
+</ul>
+<hr />
+<h2 id="part-4-anthropic-claude-haiku">Part 4. Anthropic (Claude Haiku)</h2>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="40"><span>Go to <strong>console.anthropic.com</strong> and sign in or sign up.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="41"><span>Open <strong>Settings, Billing</strong> and add a card and a small amount of credit, for example $10. This is plenty to start.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="42"><span>Open <strong>API keys</strong>, click <strong>Create key</strong>, name it <code>closer-journey</code>, copy the key (starts with <code>sk-ant-</code>). Save it as <code>ANTHROPIC_API_KEY</code>. It is shown only once.</span></label></li>
+</ul>
+<hr />
+<h2 id="part-5-zoho-crm-so-each-lead-gets-its-stage">Part 5. Zoho CRM (so each lead gets its stage)</h2>
+<p>The robot only <strong>reads</strong> from Zoho. It never changes anything in your CRM.</p>
+<p><strong>Find your Zoho region.</strong> Look at the web address you use for Zoho CRM.</p>
+<table>
+<thead>
+<tr>
+<th>Address looks like</th>
+<th>Region</th>
+<th>Accounts address</th>
+<th>API address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crm.zoho.in</code></td>
+<td>India</td>
+<td><code>https://accounts.zoho.in</code></td>
+<td><code>https://www.zohoapis.in</code></td>
+</tr>
+<tr>
+<td><code>crm.zoho.com</code></td>
+<td>US</td>
+<td><code>https://accounts.zoho.com</code></td>
+<td><code>https://www.zohoapis.com</code></td>
+</tr>
+<tr>
+<td><code>crm.zoho.eu</code></td>
+<td>Europe</td>
+<td><code>https://accounts.zoho.eu</code></td>
+<td><code>https://www.zohoapis.eu</code></td>
+</tr>
+</tbody>
+</table>
+<p>India is the default. If yours is different, you will add two settings in Part 6.</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="43"><span>Go to <strong>api-console.zoho.in</strong> (use <code>.com</code> or <code>.eu</code> for your region). Sign in with your Zoho account.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="44"><span>Click <strong>Add Client</strong> (or <strong>Get Started</strong>), choose <strong>Self Client</strong>, click <strong>Create</strong>, then <strong>OK</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="45"><span>Open the <strong>Client Secret</strong> tab. Copy <strong>Client ID</strong> and <strong>Client Secret</strong> into your notes as <code>ZOHO_CLIENT_ID</code> and <code>ZOHO_CLIENT_SECRET</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="46"><span>Open the <strong>Generate Code</strong> tab. Scope: <code>ZohoCRM.modules.READ</code>. Time duration: <strong>10 minutes</strong>. Description: <code>closer journey</code>. Click <strong>Create</strong>, pick your Zoho CRM organisation if asked, and copy the <strong>code</strong> that appears. <strong>It works only for 10 minutes, so do the next step right away.</strong></span></label></li>
+<li><label class="step"><input type="checkbox" data-i="47"><span>Open a terminal (Mac: Terminal app. Windows: PowerShell). Paste the command below after replacing the three capital-letter words with your values. Use <code>accounts.zoho.com</code> or <code>.eu</code> if that is your region.</span></label></li>
+</ul>
+<pre><code>curl -X POST &quot;https://accounts.zoho.in/oauth/v2/token&quot; -d &quot;grant_type=authorization_code&quot; -d &quot;client_id=YOUR_CLIENT_ID&quot; -d &quot;client_secret=YOUR_CLIENT_SECRET&quot; -d &quot;code=THE_CODE_YOU_COPIED&quot;
+</code></pre>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="48"><span>The answer contains <code>"refresh_token":"1000.xxxx..."</code>. Copy that value into your notes as <code>ZOHO_REFRESH_TOKEN</code>. Ignore the <code>access_token</code>, it expires in an hour.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="49"><span>If the answer says <code>invalid_code</code>, the code expired. Go back to <strong>Generate Code</strong>, make a new one, and repeat the command.</span></label></li>
+</ul>
+<hr />
+<h2 id="part-6-give-the-robot-its-keys-github-secrets">Part 6. Give the robot its keys (GitHub secrets)</h2>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="50"><span>Open your repository on github.com. Click <strong>Settings</strong>, then on the left <strong>Secrets and variables</strong>, then <strong>Actions</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="51"><span>Click <strong>New repository secret</strong> and add each row below. Name on the left, value from your notes on the right. Add only the Google rows that match what you did in Part 3.</span></label></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Secret name</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SUPABASE_URL</code></td>
+<td>the Project URL</td>
+</tr>
+<tr>
+<td><code>SUPABASE_SERVICE_ROLE_KEY</code></td>
+<td>the <strong>secret</strong> key (<code>sb_secret_...</code>)</td>
+</tr>
+<tr>
+<td><code>ANTHROPIC_API_KEY</code></td>
+<td>your <code>sk-ant-</code> key</td>
+</tr>
+<tr>
+<td><code>GOOGLE_SERVICE_ACCOUNT_JSON</code></td>
+<td>the whole JSON file text (Option A)</td>
+</tr>
+<tr>
+<td><code>GOOGLE_OAUTH_CLIENT_ID</code>, <code>GOOGLE_OAUTH_CLIENT_SECRET</code>, <code>GOOGLE_OAUTH_REFRESH_TOKEN</code></td>
+<td>the three values (Option B)</td>
+</tr>
+<tr>
+<td><code>ZOHO_CLIENT_ID</code>, <code>ZOHO_CLIENT_SECRET</code>, <code>ZOHO_REFRESH_TOKEN</code></td>
+<td>the three Zoho values</td>
+</tr>
+<tr>
+<td><code>KAGGLE_USERNAME</code>, <code>KAGGLE_KEY</code></td>
+<td>added in Part 7</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="52"><span>Only if your Zoho is <strong>not</strong> the India region: click the <strong>Variables</strong> tab (next to Secrets), <strong>New repository variable</strong>, and add <code>ZOHO_ACCOUNTS_URL</code> and <code>ZOHO_API_URL</code> with the two addresses from the table in Part 5.</span></label></li>
+</ul>
+<hr />
+<h2 id="part-7-kaggle-the-free-gpu">Part 7. Kaggle (the free GPU)</h2>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="53"><span>Go to <strong>kaggle.com</strong>, sign up, and verify your phone number when asked. Without this the GPU and internet switches stay locked.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="54"><span>Click your profile picture, <strong>Settings</strong>. Scroll to the <strong>API</strong> section. Find <strong>Legacy API Credentials</strong> and click <strong>Create Legacy API Key</strong> (older screens say <strong>Create New Token</strong>). A file <code>kaggle.json</code> downloads. Open it in a text editor. It has your <code>username</code> and <code>key</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="55"><span>Add two more GitHub secrets (same screen as Part 6): <code>KAGGLE_USERNAME</code> = the username, <code>KAGGLE_KEY</code> = the key.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="56"><span>Back in your repository click <strong>Actions</strong> (top menu). If asked, click <strong>I understand my workflows, enable them</strong>. In the left list click <strong>closer-pipeline</strong>, click <strong>Run workflow</strong>, then the green <strong>Run workflow</strong> button.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="57"><span>Wait about two minutes. Click the run that appears. The first job <code>cpu-stages</code> should turn green. This step registers every recording from Drive. It can take longer the first time because it reads the whole folder.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="58"><span>The second job <code>start-gpu</code> should also turn green. It pushes a private notebook to your Kaggle account.</span></label></li>
+</ul>
+<p><strong>If <code>cpu-stages</code> is red:</strong> click it, open the red step, read the last lines. Most common causes: a secret pasted with a space at the end, the Drive folder not shared with the service account, or a wrong Supabase key. Fix the secret and press <strong>Re-run all jobs</strong>.</p>
+<p><strong>Connect the notebook to your keys (one time only)</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="59"><span>On kaggle.com click <strong>Code</strong>, then <strong>Your Work</strong>. Open the notebook <code>closer-journey-transcriber</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="60"><span>Click <strong>Add-ons</strong>, then <strong>Secrets</strong>. Add these secrets, one at a time, and make sure each one is switched <strong>on</strong> (attached) for this notebook:</span></label></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Kaggle secret</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SUPABASE_URL</code></td>
+<td>same as GitHub</td>
+</tr>
+<tr>
+<td><code>SUPABASE_SERVICE_ROLE_KEY</code></td>
+<td>same as GitHub</td>
+</tr>
+<tr>
+<td><code>WORKER_REPO_URL</code></td>
+<td>your GitHub repo address (ends in <code>.git</code>)</td>
+</tr>
+<tr>
+<td><code>GOOGLE_SERVICE_ACCOUNT_JSON</code></td>
+<td>same as GitHub (or the three <code>GOOGLE_OAUTH_...</code> values)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="61"><span><strong>Private GitHub repo:</strong> Kaggle cannot download a private repo without permission. Do one of these: make the repo public (the code holds no secrets), or create a GitHub token (GitHub, Settings, Developer settings, Personal access tokens, Fine-grained tokens, only this repo, permission <strong>Contents: Read</strong>) and set <code>WORKER_REPO_URL</code> to <code>https://YOUR_TOKEN@github.com/YOURNAME/closer-journey.git</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="62"><span>In the right panel check <strong>Accelerator</strong> says a GPU (for example <strong>GPU T4 x2</strong>) and <strong>Internet</strong> says <strong>On</strong>. Click <strong>Save Version</strong>, <strong>Save &amp; Run All (Commit)</strong>, then <strong>Save</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="63"><span>Watch the <strong>Logs</strong>. You should see the recordings being downloaded and transcribed one by one, and at the end a line saying <code>transcribe stage finished</code>. The first run downloads the Whisper model, so allow 15 to 30 minutes.</span></label></li>
+</ul>
+<p><strong>Make the analysis start sooner (optional)</strong></p>
+<p>Without this, analysis starts at the next 2-hour tick after transcription ends. With it, it starts immediately.</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="64"><span>On GitHub create a fine-grained token: <strong>Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token</strong>. Only this repo. Permission <strong>Actions: Read and write</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="65"><span>In the Kaggle notebook secrets add <code>GITHUB_REPO</code> = <code>YOURNAME/closer-journey</code> and <code>GITHUB_DISPATCH_TOKEN</code> = that token.</span></label></li>
+</ul>
+<hr />
+<h2 id="part-8-netlify-the-dashboard-website">Part 8. Netlify (the dashboard website)</h2>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="66"><span>Go to <strong>netlify.com</strong> and sign up with your GitHub account.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="67"><span>Click <strong>Add new site</strong>, <strong>Import an existing project</strong>, <strong>GitHub</strong>. Allow access and choose <code>closer-journey</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="68"><span>The build settings fill in by themselves (build command <code>node scripts/build.js</code>, publish folder <code>site</code>). Do not change them.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="69"><span>Click <strong>Add environment variables</strong> (or after creating the site go to <strong>Site configuration, Environment variables</strong>). Add exactly two:</span></label></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SUPABASE_URL</code></td>
+<td>the Project URL</td>
+</tr>
+<tr>
+<td><code>SUPABASE_ANON_KEY</code></td>
+<td>the <strong>publishable</strong> key (<code>sb_publishable_...</code>). <strong>Not</strong> the secret key.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="70"><span>Click <strong>Deploy</strong>. After a minute you get a web address like <code>https://something.netlify.app</code>. Open it.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="71"><span>You should see a <strong>Sign in</strong> box, not a yellow "DEMO DATA" badge. If you see demo data, the two variables are missing or misspelled: fix them, then <strong>Deploys, Trigger deploy, Clear cache and deploy site</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="72"><span>Sign in with the email and password from Part 2.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="73"><span>Optional: <strong>Site configuration, Change site name</strong> to something memorable such as <code>burgersingh-closers</code>.</span></label></li>
+</ul>
+<hr />
+<h2 id="part-9-first-look-and-first-training">Part 9. First look and first training</h2>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="74"><span>Open the <strong>Pipeline</strong> page. You should see counts of recordings and a log of worker runs. While Kaggle is working, <strong>Transcribed</strong> climbs and then <strong>Done</strong> climbs. Nothing for you to click.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="75"><span>After the first calls are analysed, open <strong>Overview</strong>. Cards fill up and the <strong>Live activity</strong> list moves by itself.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="76"><span>Open <strong>Leads</strong>. Click any lead. You should see the <strong>Zoho CRM</strong> card with the stage, and <strong>Concerns raised</strong> with each concern and whether it was resolved.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="77"><span>If the Zoho card says "not found", the phone number is not in Zoho. If it says <strong>Unmapped status</strong>, go to <strong>Train the model, Zoho stages</strong> and choose a funnel step for that value.</span></label></li>
+</ul>
+<p><strong>Train the model (the part you asked for)</strong></p>
+<p>Open <strong>Train the model</strong>. Everything the AI uses to judge calls lives here. No JSON.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What you add</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Guardrails</td>
+<td>Things a closer must never say or do</td>
+<td>"Promises exclusive territory" (Major)</td>
+</tr>
+<tr>
+<td>Rules</td>
+<td>What a good call does, with a weight</td>
+<td>"Asks about the prospect's own budget", weight 15</td>
+</tr>
+<tr>
+<td>Facts</td>
+<td>Approved statements the closer may make</td>
+<td>"The franchise agreement is for 5 years."</td>
+</tr>
+<tr>
+<td>Approved answers</td>
+<td>The right reply to a recurring concern</td>
+<td>Your best answer to "Royalty is too high"</td>
+</tr>
+<tr>
+<td>Concern topics</td>
+<td>The kinds of worries prospects raise</td>
+<td>"Worried about licences"</td>
+</tr>
+<tr>
+<td>Lead details</td>
+<td>What the closer should find out</td>
+<td>"Preferred city", required</td>
+</tr>
+<tr>
+<td>Zoho stages</td>
+<td>Which Zoho status counts as which funnel step</td>
+<td>"Token Amount Received" counts as Token received</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="78"><span>Open <strong>Guardrails</strong> and read the 7 starter guardrails. <strong>Edit</strong> any that do not match how you work. Click <strong>Add guardrail</strong> to add your own.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="79"><span>Open <strong>Facts</strong> and add every approved number and term: fees, royalty, agreement length, support included. The AI only checks fee and term accuracy against facts you add.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="80"><span>Open <strong>Zoho stages</strong> and check the list. Move any status to the right funnel step using the dropdown beside it. This takes effect for every lead right away and costs nothing.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="81"><span>After changing guardrails, rules, facts or answers, a yellow bar says how many calls were judged with older training. Click <strong>Re-analyse these calls</strong> when you are ready. Only those calls are re-done, not everything.</span></label></li>
+</ul>
+<p><strong>How to use the Concerns page</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="82"><span>Open <strong>Concerns</strong>. The table lists each worry from most to least frequent, with a coloured bar for how often it was resolved, resolved partly, not resolved, or not addressed.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="83"><span>Look for the red <strong>Hard to handle</strong> tag and the column <strong>Dead in Zoho if still open</strong>. These are the worries that, when left open, are followed by dead leads in Zoho. Build your pitch answers for these first.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="84"><span>Click a topic. You see real examples of what worked and what did not, who handles it best, and an <strong>AI playbook draft</strong>. Click <strong>Use as the approved answer</strong> to copy the draft into Train, or <strong>Edit</strong> to write your own. From then on the AI checks every call against it.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="85"><span>Open <strong>Calls</strong>, then any call. At the top right is <strong>Concerns raised by the prospect</strong>, with the quote, the closer's answer and a stronger answer.</span></label></li>
+</ul>
+<hr />
+<h2 id="how-it-runs-from-now-on">How it runs from now on</h2>
+<p>You do nothing. Every 2 hours the robot registers new recordings, copies Zoho stages, analyses finished transcripts, rebuilds lead journeys and refreshes concern playbooks. It starts the free GPU only when recordings are waiting. The dashboard updates by itself within about a second.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dashboard shows "DEMO DATA"</td>
+<td>Netlify variables missing. Re-check Part 8.</td>
+</tr>
+<tr>
+<td>Dashboard is empty after signing in</td>
+<td>Your email is not in <code>app_members</code>. Re-run the admin line in Part 2 with the exact email you sign in with.</td>
+</tr>
+<tr>
+<td>Pipeline shows 0 recordings</td>
+<td>Open the latest GitHub Actions run and read the red step. Usually Drive is not shared with the robot.</td>
+</tr>
+<tr>
+<td>Recordings stuck at <strong>Queued</strong></td>
+<td>Kaggle did not run. Open the notebook, check Secrets are attached, Internet is On, a GPU is selected, and read the Logs.</td>
+</tr>
+<tr>
+<td>Calls show <strong>Error</strong></td>
+<td>Pipeline page, <strong>Errors</strong> list, click <strong>Retry all</strong>. The error text says what failed.</td>
+</tr>
+<tr>
+<td>Many leads show <strong>Not in Zoho</strong></td>
+<td>The Zoho <code>Phone</code> field has a different number than the recording file name. Tell me an example and I will adjust the match.</td>
+</tr>
+<tr>
+<td>Zoho card shows a sync error</td>
+<td>Re-check the three Zoho secrets and the region addresses. The refresh token needs the scope <code>ZohoCRM.modules.READ</code>.</td>
+</tr>
+<tr>
+<td>Kaggle says GPU quota used up</td>
+<td>The free quota resets weekly. Recordings simply wait for the next run.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="safety-notes">Safety notes</h2>
+<ul>
+<li>Never paste the <strong>secret</strong> Supabase key, the Anthropic key, the Zoho secrets or the Google JSON into Netlify, a chat, or an email. They belong only in GitHub and Kaggle secrets.</li>
+<li>The robot cannot change anything in Zoho or Drive. It only reads.</li>
+<li>Recordings contain customer voices. Keep the GitHub repo private and give dashboard access only to people who need it.</li>
+</ul></main></div>
+<script>
+let saved={};try{saved=JSON.parse(localStorage.getItem('cj-guide')||'{}')}catch(e){}
+const boxes=[...document.querySelectorAll('input[data-i]')];
+function paint(){const d=boxes.filter(b=>b.checked).length;document.getElementById('bar').style.width=(d/boxes.length*100)+'%';document.getElementById('cnt').textContent=d+' of '+boxes.length+' steps done'}
+boxes.forEach(b=>{b.checked=!!saved[b.dataset.i];b.addEventListener('change',()=>{saved[b.dataset.i]=b.checked;try{localStorage.setItem('cj-guide',JSON.stringify(saved))}catch(e){}paint()})});paint();
+document.querySelectorAll('pre').forEach(p=>{const b=document.createElement('button');b.className='copy';b.textContent='Copy';b.onclick=()=>{const t=p.innerText.replace(/\nCopy$/,'');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{const r=document.createRange();r.selectNodeContents(p.querySelector('code')||p);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Press Ctrl+C'});setTimeout(()=>b.textContent='Copy',1800)};p.appendChild(b)});
+</script></body></html>

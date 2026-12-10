@@ -1,0 +1,10 @@
+# core (sync + analyze run on plain CPU, e.g. GitHub Actions)
+requests>=2.31
+anthropic>=0.40
+google-auth>=2.30
+PyYAML>=6.0
+# GPU transcription stage only (Kaggle / Colab) — installed by the Kaggle script
+# faster-whisper>=1.0
+# transformers>=4.44
+# torch
+# accelerate

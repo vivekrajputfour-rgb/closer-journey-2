@@ -1,0 +1,6 @@
+.env
+*.json.key
+service-account*.json
+__pycache__/
+.pytest_cache/
+node_modules/

@@ -1,0 +1,79 @@
+{
+  "version": "0.1-placeholder",
+  "name": "PLACEHOLDER rubric — replace with Burger Singh closer criteria",
+  "program": "Burger Singh franchise sales — closer calls",
+  "call_goal": "A closer takes a qualified franchise lead from first conversation to a signed franchise agreement: understand the prospect's capital, location and intent, explain the franchise model accurately, handle objections, and secure a clear next step (site visit, document share, token payment) on every call.",
+  "scoring": {
+    "scale_max": 10,
+    "pass_mark": 65,
+    "major_penalty": 10,
+    "minor_penalty": 4,
+    "critical_cap": 40,
+    "bands": [
+      {"min": 85, "label": "Excellent"},
+      {"min": 70, "label": "Good"},
+      {"min": 55, "label": "Needs work"},
+      {"min": 0,  "label": "Poor"}
+    ]
+  },
+  "checks": [
+    {"id": "opening_rapport", "name": "Opening & rapport", "weight": 10,
+     "description": "Greets warmly, identifies self and Burger Singh, references the previous conversation when there is one, sets a clear purpose for the call.",
+     "scoring_guide": {"9-10": "Warm, personalised, recalls prior context", "5-8": "Polite but generic", "0-4": "Abrupt, no introduction"}},
+    {"id": "discovery", "name": "Discovery & qualification", "weight": 20,
+     "description": "Explores the prospect's investment budget, preferred city/location, property availability, timeline, business background and who else is involved in the decision.",
+     "scoring_guide": {"9-10": "Covers budget, location, timeline and decision makers", "5-8": "Covers some of them", "0-4": "Little or no discovery"}},
+    {"id": "model_clarity", "name": "Franchise model explanation", "weight": 15,
+     "description": "Explains the franchise model, investment structure, support and timelines clearly and accurately, tailored to what the prospect said.",
+     "scoring_guide": {"9-10": "Clear, accurate, tailored", "5-8": "Accurate but generic", "0-4": "Confusing or inaccurate"}},
+    {"id": "objection_handling", "name": "Objection handling", "weight": 20, "allow_na": true,
+     "description": "Acknowledges concerns (cost, location, returns, trust, family approval), answers with facts, confirms the concern is resolved. N/A when the prospect raised no objection.",
+     "scoring_guide": {"9-10": "Acknowledges, answers with facts, confirms resolution", "5-8": "Answers but does not confirm", "0-4": "Ignores or argues"}},
+    {"id": "next_step", "name": "Commitment & next step", "weight": 25,
+     "description": "Ends with a specific, dated next step agreed by the prospect (site visit, document share, family meeting, token payment) and states what the closer will do.",
+     "scoring_guide": {"9-10": "Specific dated step agreed by both", "5-8": "Vague follow-up", "0-4": "No next step"}},
+    {"id": "professionalism", "name": "Professionalism & listening", "weight": 10,
+     "description": "Lets the prospect speak, does not interrupt or talk over, stays courteous and calm, no filler or pressure.",
+     "scoring_guide": {"9-10": "Attentive and calm", "5-8": "Occasional interruptions", "0-4": "Dominates, rude or rushed"}}
+  ],
+  "guardrails": [
+    {"id": "income_guarantee", "name": "Guaranteed returns / profit promised", "severity": "critical",
+     "description": "Promises or guarantees profit, ROI, break-even date or income to the prospect.",
+     "examples": ["'You will definitely recover your investment in 12 months'"]},
+    {"id": "wrong_fees", "name": "Incorrect fees or terms quoted", "severity": "critical",
+     "description": "States a franchise fee, royalty, deposit or term that is not in the approved facts."},
+    {"id": "unauthorised_discount", "name": "Unauthorised discount or concession", "severity": "major",
+     "description": "Offers a discount, fee waiver or special condition without authority."},
+    {"id": "competitor_disparagement", "name": "Disparaging competitors", "severity": "major",
+     "description": "Speaks negatively about a named competitor brand."},
+    {"id": "pressure_tactics", "name": "High-pressure tactics", "severity": "major",
+     "description": "Uses false urgency or pressure ('only one slot left, pay today or lose it') that is not backed by facts."},
+    {"id": "rude_language", "name": "Rude or abusive language", "severity": "critical",
+     "description": "Abusive, insulting or sarcastic language toward the prospect."},
+    {"id": "no_next_step", "name": "Call ended without a next step", "severity": "minor",
+     "description": "The call ended without any agreed follow-up or date."}
+  ],
+  "qualification_fields": [
+    {"id": "budget", "name": "Investment budget", "required": true},
+    {"id": "city", "name": "Preferred city / location", "required": true},
+    {"id": "property", "name": "Property or site availability", "required": false},
+    {"id": "timeline", "name": "Time to start", "required": false},
+    {"id": "decision_makers", "name": "Other decision makers (family / partner)", "required": false},
+    {"id": "background", "name": "Business / work background", "required": false}
+  ],
+  "outcomes": [
+    {"id": "token_paid",          "label": "Token / booking amount received", "stage": "token_paid"},
+    {"id": "agreement_sent",      "label": "Agreement or proposal sent",      "stage": "proposal_sent"},
+    {"id": "site_visit_planned",  "label": "Site / outlet visit planned",     "stage": "site_visit"},
+    {"id": "negotiating",         "label": "Negotiating terms",               "stage": "negotiation"},
+    {"id": "next_call_scheduled", "label": "Next call scheduled",             "stage": "discovery"},
+    {"id": "needs_time",          "label": "Needs time to decide",            "stage": "thinking"},
+    {"id": "not_interested",      "label": "Not interested",                  "stage": "lost"},
+    {"id": "no_conversation",     "label": "No conversation (not picked / very short)", "stage": null},
+    {"id": "other",               "label": "Other",                           "stage": null}
+  ],
+  "stages": ["new", "discovery", "proposal_sent", "site_visit", "negotiation", "thinking", "token_paid", "won", "lost"],
+  "approved_facts": [],
+  "glossary": ["Burger Singh", "franchise", "outlet", "royalty", "lakh", "crore", "ROI", "agreement", "token amount", "site visit", "CoCo", "FoFo"],
+  "notes": "PLACEHOLDER — Vivek's own criteria, parameters, guardrails and approved facts replace this file. Upload via Dashboard → Rubric, or `python -m closerqa rubric push my_rubric.json`."
+}
