@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install kaggle
+      - run: pip install kaggle six
       - name: Start the Kaggle transcription kernel unless one is already running
         run: |
           slug="$KAGGLE_USERNAME/closer-journey-transcriber"
