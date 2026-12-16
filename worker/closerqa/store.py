@@ -337,6 +337,7 @@ class Store:
         from datetime import datetime, timezone
         self.b.insert("lead_journeys", {"lead_id": lead_id, "signature": signature, "call_count": calls, "stage": j["stage"],
                                          "momentum": j["momentum"], "win_probability": j.get("win_probability"),
+                                         "temperature": j.get("temperature"), "persona": j.get("persona"),
                                          "summary": j["summary"], "journey": j["journey"], "model": j["model"],
                                          "updated_at": datetime.now(timezone.utc).isoformat()}, on_conflict="lead_id")
 
@@ -380,6 +381,48 @@ class Store:
 
     def apply_crm(self, lead_id: str, result: dict) -> None:
         self.b.rpc("apply_crm_result", {"p_lead": lead_id, "p": result})
+
+    def save_crm_profile(self, lead_id: str, profile: dict, notes: list[dict] | None) -> None:
+        patch: dict = {"crm_profile": profile or None}
+        if notes is not None:                                        # None = notes not fetched this run (keep what we had)
+            latest = notes[0] if notes else None
+            patch["crm_notes"] = notes or None
+            patch["crm_last_note_at"] = latest["at"] if latest else None
+            patch["crm_last_note_by"] = latest["by"] if latest else None
+        self.b.update("leads", {"id": lead_id}, patch)
+
+    # ---- app config (manager emails, follow-up defaults, email on/off ...)
+    def config(self, key: str, default: dict | None = None) -> dict:
+        rows = self.b.select("app_config", {"key": key}, limit=1)
+        if not rows:
+            return {} if default is None else default
+        v = rows[0]["value"]
+        return json.loads(v) if isinstance(v, str) else v
+
+    # ---- follow-ups
+    def save_follow_up(self, row: dict) -> None:
+        from datetime import datetime, timezone
+        ex = (self.b.select("follow_ups", {"lead_id": row["lead_id"]}, limit=1) or [None])[0]
+        if ex and ex.get("source_sig") == row.get("source_sig"):     # same underlying calls: keep the human decision
+            row = {**row, "status": ex.get("status", "pending"),
+                   "confirmed_by": ex.get("confirmed_by"), "confirmed_at": ex.get("confirmed_at"),
+                   "auto_status": ex.get("auto_status"), "auto_done_reason": ex.get("auto_done_reason")}
+        else:                                                        # new call(s) since last time: a fresh follow-up
+            row = {**row, "status": "pending", "confirmed_by": None, "confirmed_at": None,
+                   "auto_status": "open", "auto_done_reason": None}
+        row["updated_at"] = datetime.now(timezone.utc).isoformat()
+        self.b.insert("follow_ups", row, on_conflict="lead_id")
+
+    def delete_follow_up(self, lead_id: str) -> None:
+        self.b.delete("follow_ups", {"lead_id": lead_id})
+
+    def follow_ups(self) -> list[dict]:
+        return self.b.select("follow_ups")
+
+    def set_follow_up_auto(self, lead_id: str, auto_status: str, reason: str | None = None) -> None:
+        from datetime import datetime, timezone
+        self.b.update("follow_ups", {"lead_id": lead_id},
+                      {"auto_status": auto_status, "auto_done_reason": reason, "updated_at": datetime.now(timezone.utc).isoformat()})
 
     # ---- concern playbooks
     def concern_cases(self) -> list[dict]:

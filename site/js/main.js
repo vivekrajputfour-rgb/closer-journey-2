@@ -7,11 +7,15 @@ const ROUTES = {
   closer:     { title: 'Closer',              nav: 'closers',   filters: true,  view: p => viewCloser(p.id) },
   leads:      { title: 'Leads',               icon: 'leads',    filters: true,  view: p => viewLeads(p) },
   lead:       { title: 'Lead journey',        nav: 'leads',     filters: false, view: p => viewLead(p.id) },
+  followups:  { title: 'Follow-ups',          icon: 'followups', filters: false, view: () => viewFollowups() },
+  persona:    { title: 'Lead persona',        icon: 'persona',  filters: true,  view: () => viewPersona() },
   calls:      { title: 'Calls',               icon: 'calls',    filters: true,  view: p => viewCalls(p) },
   call:       { title: 'Call review',         nav: 'calls',     filters: false, view: p => viewCall(p.id) },
   flags:      { title: 'Flags',               icon: 'flags',    filters: true,  view: () => viewFlags() },
   unresolved: { title: 'Unresolved contacts', icon: 'link',     filters: false, view: () => viewUnresolved() },
   pipeline:   { title: 'Pipeline',            icon: 'pipeline', filters: false, view: () => viewPipeline() },
+  sources:    { title: 'Lead sources',        icon: 'sources',  filters: true,  view: () => viewSources() },
+  reports:    { title: 'Weekly reports',      icon: 'reports',  filters: false, view: () => viewReports() },
   concerns:   { title: 'Concerns',            icon: 'concerns', filters: true,  view: () => viewConcerns() },
   concern:    { title: 'Concern',             nav: 'concerns',  filters: true,  view: p => viewConcernTopic(p.id) },
   train:      { title: 'Train the model',     icon: 'train',    filters: false, view: p => viewTrain(p) },
@@ -29,7 +33,8 @@ function parseHash() {
 function renderNav() {
   const openCrit = D.flags.filter(f => f.status === 'open' && f.severity === 'critical').length;
   const unres = D.leads.filter(l => !l.phone && !/^unknown caller/i.test(l.name || '')).length;
-  const badge = { flags: openCrit, unresolved: unres };
+  const overdueFu = D.followups.filter(f => fuState(f) === 'overdue').length;
+  const badge = { flags: openCrit, unresolved: unres, followups: overdueFu };
   const html = Object.entries(ROUTES).filter(([, r]) => r.icon).map(([k, r]) =>
     `<a href="#/${k}" class="${(ROUTES[current.name].nav || current.name) === k ? 'on' : ''}">${ic(r.icon)}${r.title}${badge[k] ? `<span class="count" style="${k === 'unresolved' ? 'background:var(--warn);color:#2a1f00' : ''}">${badge[k]}</span>` : ''}</a>`).join('');
   $('#nav').innerHTML = html;
@@ -64,6 +69,7 @@ function setTheme(t) { document.documentElement.dataset.theme = t; LS.set('cj.th
 /* ---------------- actions ---------------- */
 const ACT = {
   ...ACT2,
+  ...ACT3,
   range: el => { F.range = el.dataset.v; LS.set('cj.range', F.range); render(); },
   toggleCold: () => { S.leads.cold = !S.leads.cold; S.leads.page = 0; render(); },
   leadPage: el => { S.leads.page += +el.dataset.d; render(); },
@@ -94,14 +100,15 @@ document.addEventListener('click', e => {
   if (g && !e.target.closest('a,button,input,select')) location.hash = g.dataset.go;
 });
 document.addEventListener('input', e => {
-  const t = e.target, map = { leadQ: v => S.leads.q = v, callQ: v => S.calls.q = v };
+  const t = e.target, map = { leadQ: v => S.leads.q = v, callQ: v => S.calls.q = v, fuQ: v => { S.fu.q = v; S.fu.page = 0; } };
   if (map[t.id]) { map[t.id](t.value); S.leads.page = 0; S.calls.page = 0; S._focus = { id: t.id, pos: t.selectionStart }; render(); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  const m = { leadStage: v => S.leads.stage = v, leadBucket: v => S.leads.bucket = v, leadMom: v => S.leads.momentum = v, leadSort: v => { S.leads.sort = v; S.leads.dir = v === 'name' ? 1 : -1; },
+  const m = { leadStage: v => S.leads.stage = v, leadBucket: v => S.leads.bucket = v, leadMom: v => S.leads.momentum = v, leadSource: v => S.leads.source = v, leadSort: v => { S.leads.sort = v; S.leads.dir = v === 'name' ? 1 : -1; },
               callStatus: v => S.calls.status = v, callVerdict: v => S.calls.verdict = v, callOutcome: v => S.calls.outcome = v };
-  if (t.dataset?.change && CHANGE2[t.dataset.change]) { CHANGE2[t.dataset.change](t); return; }
+  const ch = CHANGE2[t.dataset?.change] || CHANGE3[t.dataset?.change];
+  if (ch) { ch(t); return; }
   if (m[t.id]) { m[t.id](t.value); S.leads.page = 0; S.calls.page = 0; render(); }
   if (t.id === 'closerSel') { F.closer = t.value; render(); }
 });

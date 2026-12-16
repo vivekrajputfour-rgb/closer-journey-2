@@ -61,6 +61,8 @@ def settings() -> dict:
         },
         "journey_stale_days": int(env("JOURNEY_STALE_DAYS", "10")),
         "min_file_bytes": int(env("MIN_FILE_BYTES", "8000")),
+        "backfill_days": float(env("BACKFILL_DAYS", "7")),                      # only register recordings from the last N days (0 = no limit)
+        "sync_from": env("SYNC_FROM"),                                          # or a fixed start date, e.g. 2026-12-03 (wins over BACKFILL_DAYS)
         "crm_refresh_hours": float(env("CRM_REFRESH_HOURS", "6")),            # re-check open leads in Zoho this often
         "crm_closed_refresh_hours": float(env("CRM_CLOSED_REFRESH_HOURS", "48")),
         "crm_batch": int(env("CRM_BATCH", "400")),
@@ -71,6 +73,13 @@ def settings() -> dict:
             "accounts": env("ZOHO_ACCOUNTS_URL", "https://accounts.zoho.in"),
             "api": env("ZOHO_API_URL", "https://www.zohoapis.in"),
         },
+        "email": {                                                           # transport only — recipients/toggles live in app_config
+            "smtp_host": env("SMTP_HOST", "smtp.gmail.com"),
+            "smtp_port": int(env("SMTP_PORT", "587")),
+            "user": env("GMAIL_USER"),                                       # the Google Workspace mailbox to send from
+            "password": env("GMAIL_APP_PASSWORD"),                           # a Google App Password (16 chars), never the login password
+        },
+        "dashboard_url": (env("DASHBOARD_URL") or "").rstrip("/"),           # used for links inside the e-mails
     }
 
 

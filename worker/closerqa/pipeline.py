@@ -5,12 +5,13 @@ from __future__ import annotations
 import socket
 import tempfile
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .analyze import Analyzer
 from .config import settings
 from .drive import Drive
-from .filenames import closer_name_from_owner, is_audio_name, norm_name, parse_filename
+from .filenames import IST, closer_name_from_owner, is_audio_name, norm_name, parse_filename
 from .journey import JourneyBuilder
 from .transcribe import Transcriber
 
@@ -24,12 +25,29 @@ def rubric_for(store) -> dict:
 
 
 # ---------------------------------------------------------------------- 1. sync (CPU, seconds)
-def sync(store, drive: Drive | None = None) -> dict:
+def sync_cutoff(cfg: dict, now: datetime | None = None) -> datetime | None:
+    """Recordings of calls made before this moment are ignored. SYNC_FROM (a date) wins, else the last BACKFILL_DAYS days."""
+    if cfg.get("sync_from"):
+        d = datetime.fromisoformat(str(cfg["sync_from"]).strip())
+        return d if d.tzinfo else d.replace(tzinfo=IST)
+    days = cfg.get("backfill_days") or 0
+    return (now or datetime.now(timezone.utc)) - timedelta(days=days) if days > 0 else None
+
+
+def _parse_ts(v: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(v.replace("Z", "+00:00")) if v else None
+    except ValueError:
+        return None
+
+
+def sync(store, drive: Drive | None = None, now: datetime | None = None) -> dict:
     cfg = settings()
+    cutoff = sync_cutoff(cfg, now)
     drive = drive or Drive()
     run = store.run_start("sync", HOST)
     known = store.known_file_ids()
-    seen = added = skipped = 0
+    seen = added = skipped = too_old = 0
     try:
         for folder in cfg["drive_folder_ids"]:
             for f in drive.list_folder(folder):
@@ -38,10 +56,14 @@ def sync(store, drive: Drive | None = None) -> dict:
                 seen += 1
                 if f["id"] in known:
                     continue
+                p = parse_filename(f["name"])
+                when = p.called_at or _parse_ts(f.get("createdTime"))     # the call's own time; upload time if the name has none
+                if cutoff and when and when < cutoff:                     # outside the backfill window: never registered, never paid for
+                    too_old += 1
+                    continue
                 owner = (f.get("owners") or [{}])[0]
                 email = owner.get("emailAddress") or "unknown@unknown"
                 closer_id = store.ensure_closer(email, closer_name_from_owner(owner.get("displayName"), email))
-                p = parse_filename(f["name"])
                 name = p.contact_name
                 if p.generic:                                    # "Unknown"/"Private number" can't be grouped
                     name = f"Unknown caller {f['name'].rsplit('.', 1)[0][-13:]}"
@@ -57,11 +79,11 @@ def sync(store, drive: Drive | None = None) -> dict:
                 known.add(f["id"])
                 added += 1
                 skipped += too_small
-        store.run_end(run, added, 0, f"seen {seen}, new {added}, skipped {skipped}")
+        store.run_end(run, added, 0, f"seen {seen}, new {added}, skipped {skipped}" + (f", older than window {too_old}" if too_old else ""))
     except Exception as e:                                                         # noqa: BLE001
         store.run_end(run, added, 1, f"sync failed: {e}")
         raise
-    return {"seen": seen, "new": added, "skipped": skipped}
+    return {"seen": seen, "new": added, "skipped": skipped, "too_old": too_old}
 
 
 # ---------------------------------------------------------------------- 2. transcribe (GPU)
@@ -137,8 +159,10 @@ def analyze(store, budget_min: float = 40, batch: int = 8, limit: int | None = N
 
 # ---------------------------------------------------------------------- 4. journeys
 def journeys(store, limit: int = 100, builder: JourneyBuilder | None = None) -> dict:
+    from . import followups as fu
     rubric = rubric_for(store)
     jb = builder or JourneyBuilder(rubric)
+    default_days = float(store.config("followups").get("default_days", 2))
     run = store.run_start("journeys", HOST)
     done = errors = 0
     for row in store.leads_needing_journey(limit):
@@ -149,12 +173,22 @@ def journeys(store, limit: int = 100, builder: JourneyBuilder | None = None) -> 
                 continue
             j = jb.build(lead, calls)
             store.save_journey(row["lead_id"], row["signature"], len(calls), j)
+            try:
+                fu.apply(store, lead, calls, j, row["signature"], default_days)
+            except Exception as e:                                                 # noqa: BLE001 — a follow-up hiccup must not lose the journey
+                print(f"[journeys] follow-up for lead {row['lead_id']} failed: {e}", flush=True)
             done += 1
         except Exception as e:                                                     # noqa: BLE001
             errors += 1
             print(f"[journeys] FAILED lead {row['lead_id']}: {e}", flush=True)
     store.run_end(run, done, errors, "")
     return {"journeys": done, "errors": errors}
+
+
+# ---------------------------------------------------------------------- 6. follow-up status refresh (CPU, no LLM)
+def followups(store) -> dict:
+    from . import followups as fu
+    return fu.refresh(store)
 
 
 # ---------------------------------------------------------------------- 5. concern playbooks

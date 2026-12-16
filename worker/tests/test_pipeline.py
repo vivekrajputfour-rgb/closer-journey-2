@@ -29,6 +29,7 @@ create or replace function auth.jwt() returns jsonb language sql stable as $f$ s
 @pytest.fixture()
 def store():
     admin = psycopg.connect(DSN, autocommit=True)
+    admin.execute("select pg_terminate_backend(pid) from pg_stat_activity where datname = 'cj_test' and pid <> pg_backend_pid()")
     admin.execute("drop database if exists cj_test")
     admin.execute("create database cj_test")
     dsn = DSN.replace("dbname=postgres", "dbname=cj_test")
@@ -36,7 +37,12 @@ def store():
     c.execute(STUB)
     c.execute((ROOT / "supabase" / "schema.sql").read_text())
     c.close()
-    yield Store(PgBackend(dsn))
+    st = Store(PgBackend(dsn))
+    yield st
+    try:
+        st.b.conn.close()
+    except Exception:
+        pass
     admin.close()
 
 
@@ -141,6 +147,26 @@ def test_sync_groups_leads_and_is_idempotent(store):
     assert len(unknown) == 2                                                # never merged
     skipped = store.b.select("calls", {"status": "skipped"})
     assert len(skipped) == 1
+
+
+def test_sync_only_registers_recordings_inside_the_backfill_window(store, monkeypatch):
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 10, 6, 0, tzinfo=timezone.utc)
+    monkeypatch.setenv("BACKFILL_DAYS", "7")                                # cutoff = 3 Dec; the call on 1 Dec is too old
+    r = pipeline.sync(store, FakeDrive(FILES), now=now)
+    assert r["new"] == 7 and r["too_old"] == 1
+    assert [l["call_count"] for l in store.b.select("leads") if l["phone"] == "9876543210"] == [1]
+    assert pipeline.sync(store, FakeDrive(FILES), now=now)["new"] == 0       # idempotent
+    monkeypatch.setenv("BACKFILL_DAYS", "30")                               # widening the window picks the old one up later
+    assert pipeline.sync(store, FakeDrive(FILES), now=now)["new"] == 1
+
+
+def test_sync_from_date_wins_over_the_rolling_window(store, monkeypatch):
+    from datetime import datetime, timezone
+    monkeypatch.setenv("BACKFILL_DAYS", "30")
+    monkeypatch.setenv("SYNC_FROM", "2026-12-07")                            # 1, 4, 5, 6 Dec are older
+    r = pipeline.sync(store, FakeDrive(FILES), now=datetime(2026, 12, 10, tzinfo=timezone.utc))
+    assert r["new"] == 4 and r["too_old"] == 4
 
 
 def test_full_flow_and_journey(store):

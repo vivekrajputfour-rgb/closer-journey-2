@@ -21,7 +21,9 @@ const TRAIN_TABS = [
   { id: 'answer', label: 'Approved answers', kind: 'answer', one: 'approved answer', intro: 'The right way to answer a recurring concern. Once added, the AI judges closers against it and tells you when they say something different.', addHint: '' },
   { id: 'concern_topic', label: 'Concern topics', kind: 'concern_topic', one: 'concern topic', intro: 'The kinds of concern prospects raise. The AI sorts every concern into one of these, so the Concerns page can count them. Add a topic when you see a new pattern.', addHint: 'Example: Worried about licences and approvals.' },
   { id: 'qualification', label: 'Lead details', kind: 'qualification', one: 'lead detail', intro: 'What the closer should find out on the call (budget, city, property, timeline). The AI checks which were captured.', addHint: '' },
+  { id: 'persona_rule', label: 'Lead scoring', kind: 'persona_rule', one: 'signal', intro: 'Signals that make a lead hot or cold. The AI uses these to set each lead\'s temperature (hot = low-hanging fruit). Higher weight = stronger signal. These do not change call scores.', addHint: 'Example: Says the money is arranged and ready — mark hotter.' },
   { id: 'crm_map', label: 'Zoho stages', kind: 'crm_map', one: 'Zoho stage', intro: 'Tells the dashboard which funnel step each Zoho status belongs to. Changes apply to all leads immediately and do not trigger re-analysis.', addHint: '' },
+  { id: 'email', label: 'Email', kind: null, one: '', intro: '', addHint: '' },
   { id: 'more', label: 'Other', kind: null, one: '', intro: '', addHint: '' },
   { id: 'history', label: 'History', kind: null, one: '', intro: '', addHint: '' },
 ];
@@ -58,6 +60,10 @@ function trainForm(tab, item) {
     f('Matching Zoho drop-out reasons (optional)', `<input id="tf-drop" value="${esc((o.crm_drop_reasons || []).join(', '))}" placeholder="Setup cost too high, Budget is too low">`, 'Comma separated. Used to connect lost leads in Zoho to this topic.');
   else if (k === 'qualification') body = f('Detail to capture', `<input id="tf-title" value="${esc(item?.title || '')}" placeholder="For example Preferred city">`) +
     f('Required', `<label class="chk"><input id="tf-req" type="checkbox" ${o.required ? 'checked' : ''}> The closer must capture this on the call</label>`);
+  else if (k === 'persona_rule') body = f('Signal name', `<input id="tf-title" value="${esc(item?.title || '')}" placeholder="Short name, e.g. Funds ready in hand">`) +
+    f('What the AI should look for', `<textarea id="tf-body" rows="3" placeholder="Describe what the prospect says or does that shows this signal">${esc(item?.body || '')}</textarea>`) +
+    `<div class="two">${f('Makes the lead', `<select id="tf-dir"><option value="hot" ${(o.direction || 'hot') === 'hot' ? 'selected' : ''}>Hotter (more ready)</option><option value="cold" ${o.direction === 'cold' ? 'selected' : ''}>Colder (less ready)</option></select>`)}
+      ${f('Strength (1-100)', `<input id="tf-weight" type="number" min="1" max="100" value="${item?.weight ?? 15}">`, 'Higher means the AI weighs it more.')}</div>`;
   else if (k === 'crm_map') body = `<div class="two">${f('Zoho field', `<select id="tf-zfield"><option ${o.zoho_field !== 'Stage' ? 'selected' : ''}>Lead_Status</option><option ${o.zoho_field === 'Stage' ? 'selected' : ''}>Stage</option></select>`)}${f('Exact Zoho value', `<input id="tf-title" value="${esc(item?.title || '')}" placeholder="For example Token Amount Received">`)}</div>` + f('Counts as', bucketSelect('tf-bucket', o.bucket || 'contacted'));
   const verb = isNew ? 'Add' : 'Save';
   return `<div class="card editor">${`<h2>${isNew ? 'Add a ' + tab.one : 'Edit ' + tab.one}</h2>`}<p class="sub">${isNew && tab.addHint ? esc(tab.addHint) : 'Changes apply to new analyses straight away.'}</p>${err}${body}
@@ -75,6 +81,7 @@ function trainRow(tab, t, admin) {
   else if (tab.kind === 'answer') main = `<div><span class="tag">${esc(topicName(o.topic))}</span></div><div style="margin-top:6px">${esc(t.body || '')}</div>`;
   else if (tab.kind === 'concern_topic') main = `<div><b>${esc(t.title)}</b> <span class="muted small">· ${cases} case${cases === 1 ? '' : 's'}${approvedAnswer(t.key) ? ' · answer on file' : ''}</span></div><div class="small muted">${esc(t.body || '')}</div>${(o.crm_drop_reasons || []).map(r => `<span class="tag">Zoho: ${esc(r)}</span>`).join('')}`;
   else if (tab.kind === 'qualification') main = `<div><b>${esc(t.title)}</b> ${o.required ? '<span class="pill p-blue">Required</span>' : '<span class="muted small">optional</span>'}</div>`;
+  else if (tab.kind === 'persona_rule') main = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill ${o.direction === 'cold' ? 'p-neutral' : 'p-won'}">${o.direction === 'cold' ? 'Colder' : 'Hotter'}</span><b>${esc(t.title)}</b></div><div class="small muted">${esc(t.body || '')}</div><div class="bar-cell" style="max-width:220px;margin-top:6px"><div class="bar-track"><div class="bar-fill" style="width:${t.weight || 15}%"></div></div><b>${t.weight || 15}</b></div>`;
   return `<div class="tr-item ${off ? 'off' : ''}"><div style="min-width:0;flex:1">${main}${off ? '<div class="small" style="color:var(--ink-3);margin-top:4px">Turned off — the AI ignores this</div>' : ''}</div>${acts}</div>`;
 }
 
@@ -89,6 +96,28 @@ function trainCrmTab(admin) {
     ${unmapped.map(([v, n]) => `<div class="tr-item"><div style="flex:1"><b>${esc(v)}</b> <span class="muted small">· ${n} lead${n === 1 ? '' : 's'}</span></div>${admin ? `<span class="row-actions">${bucketSelect('um-' + esc(v).replace(/\W/g, '_'), 'contacted')}<button class="btn primary" data-act="trainMapNew" data-v="${esc(v)}" data-sel="um-${esc(v).replace(/\W/g, '_')}">Map</button></span>` : ''}</div>`).join('')}</div>` : ''}
   <div class="card"><div class="card-head"><div><h2>Zoho status to funnel step</h2><p class="sub">Lead_Status is checked first, then Stage. Unlisted values show as "Unmapped status".</p></div>${admin ? '<button class="btn primary" data-act="trainAdd">Add mapping</button>' : ''}</div>
     ${MAPPABLE_BUCKETS.filter(b => byBucket[b.id]?.length).map(b => `<div class="bucket-group"><div class="bucket-head">${bucketPill(b.id)}</div>${byBucket[b.id].map(t => `<div class="tr-item slim"><div style="flex:1"><b>${esc(t.title)}</b> <span class="muted small">${esc(t.options?.zoho_field || 'Lead_Status')}${counts[t.title] ? ' · ' + counts[t.title] + ' leads' : ''}</span></div>${admin ? `<span class="row-actions"><select data-change="trainRemap" data-id="${t.id}">${MAPPABLE_BUCKETS.map(x => `<option value="${x.id}" ${x.id === b.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select><button class="btn bad" data-act="trainDelete" data-id="${t.id}">Delete</button></span>` : ''}</div>`).join('')}</div>`).join('') || empty('No mappings yet.')}</div>`;
+}
+
+function trainEmailTab(admin) {
+  const e = D.config.email || {}, fu = D.config.followups || {}, st = D.config.email_state || {};
+  const dis = admin ? '' : 'disabled';
+  const chk = (id, on, lbl) => `<label class="chk"><input id="${id}" type="checkbox" ${on ? 'checked' : ''} ${dis}> ${lbl}</label>`;
+  const fld = (lbl, html, help = '') => `<label class="field"><span>${lbl}</span>${html}${help ? `<small>${help}</small>` : ''}</label>`;
+  return `<div class="card intro"><b>Daily morning e-mail.</b> Each closer gets their follow-ups (overdue, due today, next 3 days) and their hot leads. Managers get a team summary. Sent through your company Gmail at the send hour. The e-mail only goes out once the sending mailbox is set up in GitHub (GMAIL_USER and GMAIL_APP_PASSWORD) — see the setup guide.</div>
+  <div class="grid g-1-1">
+    <div class="card"><h2>Sending</h2><p class="sub">${st.last_sent_date ? `Last sent ${esc(st.last_sent_date)} (${st.sent || 0} e-mails).` : 'Not sent yet.'}</p>
+      ${chk('em-enabled', e.enabled, 'Send the daily e-mail')}
+      <div style="height:8px"></div>${chk('em-test', e.test_mode !== false, 'Test mode — send everything to one address instead of the closers and managers')}
+      ${fld('Test / preview recipient', `<input id="em-testto" type="email" value="${esc(e.test_to || '')}" placeholder="you@burgersinghonline.com" ${dis}>`, 'While test mode is on, every e-mail goes here so you can check it first.')}
+      ${fld('Send hour (IST, 24h)', `<input id="em-hour" type="number" min="0" max="12" value="${e.send_hour_ist ?? 8}" ${dis}>`, 'The scheduled run on or after this hour sends the e-mail. GitHub may start it up to an hour late.')}
+      ${admin ? '<div class="row-actions"><button class="btn primary" data-act="saveEmail">Save e-mail settings</button></div>' : ''}</div>
+    <div class="card"><h2>Recipients</h2><p class="sub">Closers are e-mailed at their own address (the Google Drive owner of their recordings). Add the managers who should get the team summary.</p>
+      ${fld('Manager e-mails', `<textarea id="em-managers" rows="3" ${dis} placeholder="manager1@burgersinghonline.com, manager2@...">${esc((e.managers || []).join(', '))}</textarea>`, 'Comma separated. Each manager gets one team summary.')}
+      ${fld('Sender name', `<input id="em-sender" value="${esc(e.sender_name || 'Burger Singh Franchise')}" ${dis}>`, 'Shown as the From name. The address is the GMAIL_USER mailbox.')}
+      ${fld('Reply-to', `<input id="em-replyto" type="email" value="${esc(e.reply_to || '')}" placeholder="you@burgersinghonline.com" ${dis}>`, 'Replies go here.')}
+      ${fld('Default follow-up gap (days)', `<input id="em-fudays" type="number" min="1" max="30" value="${fu.default_days ?? 2}" ${dis}>`, 'When a call or note gives no date, follow up this many days after the last contact.')}
+      ${admin ? '<div class="row-actions"><button class="btn primary" data-act="saveEmailRecipients">Save recipients</button></div>' : ''}</div>
+  </div>`;
 }
 
 function trainMoreTab(admin) {
@@ -122,6 +151,7 @@ function viewTrain(params = {}) {
   const tabs = `<div class="tabs scroll">${TRAIN_TABS.map(t => `<button class="${tab.id === t.id ? 'on' : ''}" data-act="trainTab" data-t="${t.id}">${t.label}${count(t) !== '' ? ` <span class="muted small">${count(t)}</span>` : ''}</button>`).join('')}</div>`;
   let content = '';
   if (tab.id === 'crm_map') content = trainCrmTab(admin);
+  else if (tab.id === 'email') content = trainEmailTab(admin);
   else if (tab.id === 'more') content = trainMoreTab(admin);
   else if (tab.id === 'history') content = trainHistoryTab();
   else {
@@ -144,6 +174,7 @@ function trainCollect(edit) {
   else if (k === 'answer') { o.topic = $v('tf-topic'); Object.assign(p, { title: 'Answer: ' + topicName(o.topic), body: $v('tf-body'), options: o, key: edit.id ? undefined : 'answer_' + o.topic }); }
   else if (k === 'concern_topic') { o.crm_drop_reasons = $v('tf-drop').split(',').map(s => s.trim()).filter(Boolean); Object.assign(p, { title: $v('tf-title'), body: $v('tf-body'), options: o }); }
   else if (k === 'qualification') { o.required = !!document.getElementById('tf-req')?.checked; Object.assign(p, { title: $v('tf-title'), options: o }); }
+  else if (k === 'persona_rule') { o.direction = $v('tf-dir') || 'hot'; Object.assign(p, { title: $v('tf-title'), body: $v('tf-body'), weight: +$v('tf-weight') || 15, options: o }); }
   else if (k === 'crm_map') { o.zoho_field = $v('tf-zfield') || 'Lead_Status'; o.bucket = $v('tf-bucket'); Object.assign(p, { title: $v('tf-title').trim(), options: o }); }
   else Object.assign(p, { title: $v('tf-title'), body: $v('tf-body') });
   return p;
@@ -183,6 +214,22 @@ const ACT2 = {
     try { await api.saveTraining({ kind: 'answer', key: 'answer_' + topic, title: 'Answer: ' + topicName(topic), body: ins.data.recommended_answer, options: { topic } }); toast('Saved as the approved answer. Edit it in Train if needed.'); render(); } catch (e) { toast(e.message); }
   },
   editAnswer: el => { const a = approvedAnswer(el.dataset.topic); S.train ||= { tab: 'answer', edit: null, err: '' }; S.train.tab = 'answer'; S.train.topic = el.dataset.topic; S.train.edit = a ? JSON.parse(JSON.stringify(a)) : { kind: 'answer', options: { topic: el.dataset.topic } }; location.hash = '#/train'; },
+  async saveEmail() {
+    const e = { ...(D.config.email || {}) };
+    e.enabled = !!document.getElementById('em-enabled')?.checked;
+    e.test_mode = !!document.getElementById('em-test')?.checked;
+    e.test_to = $v('em-testto').trim();
+    e.send_hour_ist = Math.max(0, Math.min(12, +$v('em-hour') || 8));
+    try { await api.setConfig('email', e); toast('E-mail settings saved'); render(); } catch (err) { toast(err.message); }
+  },
+  async saveEmailRecipients() {
+    const e = { ...(D.config.email || {}) };
+    e.managers = $v('em-managers').split(',').map(s => s.trim()).filter(s => s.includes('@'));
+    e.sender_name = $v('em-sender').trim() || 'Burger Singh Franchise';
+    e.reply_to = $v('em-replyto').trim();
+    const fu = { ...(D.config.followups || {}), default_days: Math.max(1, Math.min(30, +$v('em-fudays') || 2)) };
+    try { await api.setConfig('email', e); await api.setConfig('followups', fu); toast('Recipients saved'); render(); } catch (err) { toast(err.message); }
+  },
 };
 const CHANGE2 = {
   async trainRemap(t) { const it = D.training.find(x => x.id === t.dataset.id); try { await api.saveTraining({ id: it.id, kind: 'crm_map', title: it.title, options: { ...it.options, bucket: t.value } }); toast('Re-mapped'); render(); } catch (e) { toast(e.message); } },
@@ -292,12 +339,12 @@ function leadConcernsCard(l, jj) {
 
 function leadCrmCard(l) {
   if (!l.phone) return '';
-  if (!l.crm_synced_at) return `<div class="card"><h2>Zoho CRM</h2><p class="sub">Not synced yet. The stage appears after the next sync (every 2 hours).</p></div>`;
+  if (!l.crm_synced_at) return `<div class="card"><h2>Zoho CRM</h2><p class="sub">Not synced yet. The stage appears after the next sync (within 30 to 60 minutes).</p></div>`;
   if (l.crm_error) return `<div class="card"><h2>Zoho CRM</h2><div class="banner err" style="margin:0">Last sync failed: ${esc(l.crm_error)}</div></div>`;
   if (l.crm_bucket === 'not_in_crm') return `<div class="card"><h2>Zoho CRM</h2><p class="sub">Synced ${rel(l.crm_synced_at)}</p><div class="muted small">No lead with this phone number was found in Zoho.</div></div>`;
   const kv = (a, b) => b ? `<dt>${a}</dt><dd>${esc(b)}</dd>` : '';
   const money = v => v ? '₹' + Number(v).toLocaleString('en-IN') : '';
   return `<div class="card"><div class="card-head"><div><h2>Zoho CRM</h2><p class="sub">Synced ${rel(l.crm_synced_at)}${l.crm_matches > 1 ? ` · ${l.crm_matches} Zoho records share this number, newest shown` : ''}</p></div>${bucketPill(l.crm_bucket)}</div>
-    <dl class="kv">${kv('Lead status', l.crm_status)}${kv('Stage', l.crm_stage)}${kv('Drop-out reason', l.crm_drop_reason)}${kv('Token amount', money(l.crm_token_amount))}${kv('Franchise fee received', money(l.crm_fee_received))}${kv('Owner', l.crm_owner)}${kv('Closer in Zoho', l.crm_closer)}${kv('Status changed', l.crm_status_at ? fmtDate(l.crm_status_at) : '')}</dl>
+    <dl class="kv">${kv('Lead status', l.crm_status)}${kv('Franchise lead source', l.lead_source)}${kv('Stage', l.crm_stage)}${kv('Drop-out reason', l.crm_drop_reason)}${kv('Token amount', money(l.crm_token_amount))}${kv('Franchise fee received', money(l.crm_fee_received))}${kv('Owner', l.crm_owner)}${kv('Closer in Zoho', l.crm_closer)}${kv('Status changed', l.crm_status_at ? fmtDate(l.crm_status_at) : '')}</dl>
     ${l.crm_bucket === 'unknown' ? `<div class="banner" style="margin:12px 0 0">This Zoho status is not mapped yet. <a href="#/train?tab=crm_map" style="text-decoration:underline">Map it in Train</a>.</div>` : ''}</div>`;
 }

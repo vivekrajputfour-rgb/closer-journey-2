@@ -26,8 +26,9 @@ def save(store, **item):
 # ------------------------------------------------------------------ Train -> rubric
 def test_starter_training_compiles_to_a_rubric(store):
     rows = store.b.select("training_items")
-    assert len(rows) == 101
+    assert len(rows) == 108                                                   # 101 + 7 persona signals
     r = store.compiled_rubric()
+    assert len(r["persona_rules"]) == 7 and any(x["direction"] == "cold" for x in r["persona_rules"])
     assert r["version"] == store.training_version() and r["version"].startswith("t")
     assert len(r["checks"]) == 6 and len(r["guardrails"]) == 7 and len(r["concern_topics"]) == 17
     assert {t["id"] for t in r["concern_topics"]} >= {"setup_cost_high", "royalty_fee_high", "family_approval"}
@@ -160,8 +161,14 @@ class FakeZohoClient(Zoho):
         if phone == "9876543210":
             return {"found": True, "id": "Z1", "status": "Initial Closer Meeting Successful", "stage": "Prospect",
                     "drop_reason": None, "fee_received": "No", "token_amount": None, "status_at": "2026-12-08T10:00:00+05:30",
-                    "owner": "Nouf Ansari", "closer": "Rishabh Singh", "matches": 1}
+                    "owner": "Nouf Ansari", "closer": "Rishabh Singh", "matches": 1, "source": "Meta Lead Form",
+                    "profile": {"occupation": "Businessman", "budget": "26 to 60 Lacs", "city": "Pune", "age": "34"}}
         return {"found": False}
+
+    def lead_notes(self, zoho_id, limit=20):
+        self.notes_seen = getattr(self, "notes_seen", 0) + 1
+        return [{"content": "Discussed BS Franchise, will follow up next week.", "by": "Rishabh Singh",
+                 "by_email": "rishabh@x.com", "at": "2026-12-09T12:00:00+05:30", "title": None}]
 
 
 def test_zoho_stage_is_copied_mapped_and_remapped(store):
@@ -172,6 +179,10 @@ def test_zoho_stage_is_copied_mapped_and_remapped(store):
     lead = next(l for l in store.b.select("leads") if l["phone"] == "9876543210")
     assert lead["zoho_id"] == "Z1" and lead["crm_status"] == "Initial Closer Meeting Successful"
     assert lead["crm_bucket"] == "meeting_successful" and lead["crm_owner"] == "Nouf Ansari" and lead["crm_matches"] == 1
+    assert lead["lead_source"] == "Meta Lead Form"
+    assert (lead["crm_profile"] or {}).get("occupation") == "Businessman" and lead["crm_profile"]["city"] == "Pune"
+    assert lead["crm_notes"] and lead["crm_notes"][0]["by"] == "Rishabh Singh" and lead["crm_last_note_at"] is not None
+    assert r["notes"] == 1
     gone = next(l for l in store.b.select("leads") if l["phone"] == "9123456789")
     assert gone["crm_bucket"] == "not_in_crm"
     n = len(z.seen)

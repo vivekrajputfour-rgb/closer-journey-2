@@ -38,12 +38,13 @@ const emit = (e, p) => (bus[e] || []).forEach(fn => { try { fn(p); } catch (err)
 
 /* ---------------- dataset + indexes ---------------- */
 const D = { closers: [], leads: [], calls: [], journeys: {}, flags: [], runs: [], rubric: null, loaded: false,
-            concerns: [], training: [], insights: {}, trainLog: [], trainHash: '' };
+            concerns: [], training: [], insights: {}, trainLog: [], trainHash: '', followups: [], config: {} };
 const X = {};      // indexes
 function reindex() {
   X.closer = Object.fromEntries(D.closers.map(c => [c.id, c]));
   X.lead = Object.fromEntries(D.leads.map(l => [l.id, l]));
   X.call = Object.fromEntries(D.calls.map(c => [c.id, c]));
+  X.followupByLead = Object.fromEntries(D.followups.map(f => [f.lead_id, f]));
   X.callsByLead = {}; X.callsByCloser = {}; X.flagsByCall = {}; X.concernsByCall = {}; X.concernsByLead = {};
   for (const k of D.concerns) { (X.concernsByCall[k.call_id] ||= []).push(k); (X.concernsByLead[k.lead_id] ||= []).push(k); }
   X.topic = Object.fromEntries(D.training.filter(t => t.kind === 'concern_topic').map(t => [t.key, t]));
@@ -76,6 +77,28 @@ const outcomeClass = id => BUCKET[id]?.cls;                       // won | lost 
 const crmSynced = l => !!l.crm_synced_at;
 
 const STAGE_ORDER = () => (D.rubric?.stages) || ['new','discovery','proposal_sent','site_visit','negotiation','thinking','token_paid','won','lost'];
+
+/* ---------------- temperature (hot / warm / cold) ---------------- */
+const TEMP = { hot: { label: 'Hot', cls: 'p-won', dot: 'var(--good)' }, warm: { label: 'Warm', cls: 'p-warn', dot: 'var(--warn)' }, cold: { label: 'Cold', cls: 'p-neutral', dot: 'var(--ink-3)' } };
+const tempPill = t => t ? `<span class="pill ${TEMP[t]?.cls || 'p-neutral'}">${TEMP[t]?.label || label(t)}</span>` : '<span class="muted small">–</span>';
+const leadTemp = l => D.journeys[l.id]?.temperature || null;
+const personaOf = l => { const p = D.journeys[l.id]?.persona; return (typeof p === 'string' ? (() => { try { return JSON.parse(p); } catch (_) { return {}; } })() : p) || {}; };
+const leadNotes = l => { const n = l.crm_notes; return (typeof n === 'string' ? (() => { try { return JSON.parse(n); } catch (_) { return []; } })() : n) || []; };
+
+/* ---------------- follow-up effective status ---------------- */
+const FU = { overdue: { label: 'Overdue', cls: 'p-fail' }, today: { label: 'Due today', cls: 'p-major' }, upcoming: { label: 'Upcoming', cls: 'p-blue' }, done: { label: 'Done', cls: 'p-pass' }, dismissed: { label: 'Not needed', cls: 'p-neutral' } };
+function fuState(f) {
+  if (!f) return null;
+  if (f.status === 'done' || f.auto_status === 'done_auto') return 'done';
+  if (f.status === 'dismissed') return 'dismissed';
+  const due = dt(f.due_at); if (!due) return 'upcoming';
+  const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+  const endToday = new Date(startToday.getTime() + DAY);
+  if (due < startToday) return 'overdue';
+  if (due < endToday) return 'today';
+  return 'upcoming';
+}
+const fuAutoDone = f => f && f.status !== 'done' && f.auto_status === 'done_auto';
 
 /* ---------------- rubric = starter file + Train items (mirror of worker/closerqa/training.py) ---------------- */
 function buildRubric() {
@@ -155,6 +178,8 @@ function liveApi() {
       if (t === 'training_items') jobs.push(Promise.all([page('training_items', '*', q => q.order('sort')), sb.rpc('training_hash')]).then(([r, h]) => { D.training = r; D.trainHash = h.data || ''; D.trainVersion = 't' + D.trainHash; }));
       if (t === 'concern_insights') jobs.push(page('concern_insights', '*').then(r => D.insights = Object.fromEntries(r.map(x => [x.topic, x]))));
       if (t === 'training_events') jobs.push(sb.from('training_events').select('*').order('at', { ascending: false }).limit(60).then(({ data }) => D.trainLog = data || []));
+      if (t === 'follow_ups') jobs.push(page('follow_ups', '*').then(r => D.followups = r));
+      if (t === 'app_config') jobs.push(page('app_config', '*').then(r => D.config = Object.fromEntries(r.map(x => [x.key, x.value]))));
     }
     await Promise.all(jobs);
     if (tables.includes('training_items')) D.rubric = buildRubric();
@@ -170,7 +195,7 @@ function liveApi() {
     async signOut() { await sb.auth.signOut(); },
     async role() { const { data, error } = await sb.rpc('my_role'); if (error) throw error; return data; },
     async loadAll() {
-      await refresh(['closers', 'leads', 'calls', 'lead_journeys', 'flags', 'worker_runs', 'training_items', 'call_concerns', 'concern_insights', 'training_events']);
+      await refresh(['closers', 'leads', 'calls', 'lead_journeys', 'flags', 'worker_runs', 'training_items', 'call_concerns', 'concern_insights', 'training_events', 'follow_ups', 'app_config']);
       D.loaded = true;
     },
     refresh,
@@ -180,6 +205,15 @@ function liveApi() {
         sb.from('call_analyses').select('analysis').eq('call_id', id).maybeSingle()]);
       return { segments: t.data?.segments || [], analysis: a.data?.analysis || null, asr: t.data ? `${t.data.engine} · ${t.data.model}` : null };
     },
+    async analysesFor(ids) {                                   // full analysis JSON for a set of calls (used by weekly reports)
+      const out = {};
+      for (let i = 0; i < ids.length; i += 40) {
+        const { data, error } = await sb.from('call_analyses').select('call_id,analysis').in('call_id', ids.slice(i, i + 40));
+        if (error) throw error;
+        data.forEach(r => out[r.call_id] = r.analysis);
+      }
+      return out;
+    },
     async reviewFlag(id, status, note) { const { error } = await sb.rpc('review_flag', { p_flag: id, p_status: status, p_note: note || null }); if (error) throw error; await refresh(['flags']); },
     async linkPhone(leadId, phone) { const { error } = await sb.rpc('link_lead_phone', { p_lead: leadId, p_phone: phone }); if (error) throw error; await refresh(['leads', 'calls', 'flags', 'lead_journeys']); await purgeMissingLeads(); },
     async reanalyse(callId) { const { error } = await sb.rpc('request_reanalysis', { p_call: callId }); if (error) throw error; },
@@ -188,6 +222,8 @@ function liveApi() {
     async saveTraining(item) { const { data, error } = await sb.rpc('save_training_item', { p: item }); if (error) throw new Error(error.message); await refresh(['training_items', 'training_events']); emit('data'); return data; },
     async deleteTraining(id) { const { error } = await sb.rpc('delete_training_item', { p_id: id }); if (error) throw new Error(error.message); await refresh(['training_items', 'training_events']); emit('data'); },
     async reanalyseStale() { const { data, error } = await sb.rpc('reanalyse_stale'); if (error) throw error; return data; },
+    async setFollowUp(leadId, status, due, note) { const { error } = await sb.rpc('set_follow_up', { p_lead: leadId, p_status: status, p_due: due || null, p_note: note || null }); if (error) throw new Error(error.message); await refresh(['follow_ups']); emit('data'); },
+    async setConfig(key, value) { const { error } = await sb.rpc('set_config', { p_key: key, p_value: value }); if (error) throw new Error(error.message); await refresh(['app_config']); emit('data'); },
     async refreshLeads() { await refresh(['leads']); },
     realtime(email) {
       const queue = debounce(async () => {
@@ -199,7 +235,7 @@ function liveApi() {
         emit('data');
       }, 700);
       channel = sb.channel('db-changes');
-      for (const t of ['calls', 'leads', 'lead_journeys', 'flags', 'worker_runs', 'closers', 'call_concerns', 'training_items', 'concern_insights']) {
+      for (const t of ['calls', 'leads', 'lead_journeys', 'flags', 'worker_runs', 'closers', 'call_concerns', 'training_items', 'concern_insights', 'follow_ups']) {
         channel.on('postgres_changes', { event: '*', schema: 'public', table: t }, p => {
           if (p.eventType === 'DELETE' && t === 'leads') { D.leads = D.leads.filter(l => l.id !== p.old.id); delete D.journeys[p.old.id]; reindex(); }
           pending.add(t); queue();
@@ -226,6 +262,7 @@ function demoApi() {
   function fill() {
     D.closers = built.closers; D.leads = built.leads.map(normaliseLead); D.calls = built.calls; D.journeys = built.journeys;
     D.flags = built.flags; D.runs = built.runs; D.concerns = built.concerns; D.insights = built.insights;
+    D.followups = built.followups || []; D.config = built.config || {};
     D.training = built.training; D.trainLog = []; setHash(); D.calls.forEach(c => { if (c.status === 'done') c.rubric_version = D.trainVersion; }); D.rubric = buildRubric(); D.loaded = true; reindex();
   }
   const setHash = () => { const sig = JSON.stringify(D.training.filter(t => t.kind !== 'crm_map').map(t => [t.id, t.updated_at, t.active])); let h = 2166136261; for (const ch of sig) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } D.trainHash = (h >>> 0).toString(16).padStart(8, '0'); D.trainVersion = 't' + D.trainHash; };
@@ -245,6 +282,7 @@ function demoApi() {
       a.closer_segment_ids = raw.filter(s => s._who === 'closer').map(s => s.id);
       return { segments, analysis: clone(a), asr: 'demo · synthetic transcript' };
     },
+    async analysesFor(ids) { const out = {}; ids.forEach(id => { if (analyses[id]) out[id] = clone(analyses[id]); }); return out; },
     async reviewFlag(id, status) { const f = D.flags.find(x => x.id === id); f.status = status; f.reviewed_by = 'demo@example.com'; f.reviewed_at = new Date().toISOString(); reindex(); },
     async linkPhone(leadId, phone) {
       const digits = phone.replace(/\D/g, '').slice(-10); if (digits.length !== 10) throw new Error('phone must contain 10 digits');
@@ -265,6 +303,8 @@ function demoApi() {
     },
     async deleteTraining(id) { const row = D.training.find(t => t.id === id); D.training = D.training.filter(t => t.id !== id); if (row) D.trainLog.unshift({ id: Date.now(), kind: row.kind, action: 'delete', by_email: 'demo@example.com', at: new Date().toISOString(), before: { ...row } }); if (row?.kind !== 'crm_map') setHash(); D.rubric = buildRubric(); reindex(); emit('data'); },
     async reanalyseStale() { const n = staleCalls().length; setTimeout(() => { D.calls.forEach(c => { if (c.rubric_version && c.rubric_version !== D.trainVersion) c.rubric_version = D.trainVersion; }); emit('data'); toast('Re-analysis finished (demo)'); }, 2500); return n; },
+    async setFollowUp(leadId, status, due) { const f = D.followups.find(x => x.lead_id === leadId); if (f) { f.status = status; if (due) f.due_at = due; if (status !== 'pending') { f.confirmed_by = 'demo@example.com'; f.confirmed_at = new Date().toISOString(); f.auto_done_reason = null; } } reindex(); emit('data'); },
+    async setConfig(key, value) { D.config[key] = value; emit('data'); },
     async refreshLeads() {},
     realtime() {
       emit('live', true);

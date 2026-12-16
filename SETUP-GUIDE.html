@@ -17,11 +17,11 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0;display:b
 blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--blue);background:var(--soft);border-radius:0 10px 10px 0}blockquote p{margin:4px 0}
 button.reset{margin-top:10px;font-size:12px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:4px 10px;cursor:pointer}
 @media(max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}main{padding:8px 16px 30px}}
-</style></head><body><div class="wrap"><nav><b>Progress</b><div class="bar"><i id="bar"></i></div><span id="cnt" style="font-size:12px;color:var(--mute)"></span><a href="#part-0-make-a-notes-file-for-secrets">Part 0. Make a notes file for secrets</a><a href="#part-1-put-the-files-on-github">Part 1. Put the files on GitHub</a><a href="#part-2-supabase-the-database">Part 2. Supabase (the database)</a><a href="#part-3-google-drive-access-for-the-robot">Part 3. Google Drive access for the robot</a><a href="#part-4-anthropic-claude-haiku">Part 4. Anthropic (Claude Haiku)</a><a href="#part-5-zoho-crm-so-each-lead-gets-its-stage">Part 5. Zoho CRM (so each lead gets its stage)</a><a href="#part-6-give-the-robot-its-keys-github-secrets">Part 6. Give the robot its keys (GitHub secrets)</a><a href="#part-7-kaggle-the-free-gpu">Part 7. Kaggle (the free GPU)</a><a href="#part-8-netlify-the-dashboard-website">Part 8. Netlify (the dashboard website)</a><a href="#part-9-first-look-and-first-training">Part 9. First look and first training</a><a href="#how-it-runs-from-now-on">How it runs from now on</a><a href="#if-something-goes-wrong">If something goes wrong</a><a href="#safety-notes">Safety notes</a><button class="reset" onclick="if(confirm('Clear all ticks?')){localStorage.removeItem('cj-guide');location.reload()}">Clear ticks</button></nav><main><h1 id="closer-journey-setup-guide-from-zero-to-a-live-dashboard">Closer Journey: setup guide, from zero to a live dashboard</h1>
+</style></head><body><div class="wrap"><nav><b>Progress</b><div class="bar"><i id="bar"></i></div><span id="cnt" style="font-size:12px;color:var(--mute)"></span><a href="#part-0-make-a-notes-file-for-secrets">Part 0. Make a notes file for secrets</a><a href="#part-1-put-the-files-on-github">Part 1. Put the files on GitHub</a><a href="#part-2-supabase-the-database">Part 2. Supabase (the database)</a><a href="#part-3-google-drive-access-for-the-robot">Part 3. Google Drive access for the robot</a><a href="#part-4-anthropic-claude-haiku">Part 4. Anthropic (Claude Haiku)</a><a href="#part-5-zoho-crm-so-each-lead-gets-its-stage">Part 5. Zoho CRM (so each lead gets its stage)</a><a href="#part-6-give-the-robot-its-keys-github-secrets">Part 6. Give the robot its keys (GitHub secrets)</a><a href="#part-7-kaggle-the-free-gpu">Part 7. Kaggle (the free GPU)</a><a href="#part-8-netlify-the-dashboard-website">Part 8. Netlify (the dashboard website)</a><a href="#part-9-first-look-and-first-training">Part 9. First look and first training</a><a href="#update-of-11-dec-more-closers-lead-source-weekly-reports">Update of 11 Dec: more closers, lead source, weekly reports</a><a href="#update-of-16-dec-follow-ups-lead-persona-and-the-daily-e-mail">Update of 16 Dec: follow-ups, lead persona, and the daily e-mail</a><a href="#how-it-runs-from-now-on">How it runs from now on</a><a href="#if-something-goes-wrong">If something goes wrong</a><a href="#safety-notes">Safety notes</a><button class="reset" onclick="if(confirm('Clear all ticks?')){localStorage.removeItem('cj-guide');location.reload()}">Clear ticks</button></nav><main><h1 id="closer-journey-setup-guide-from-zero-to-a-live-dashboard">Closer Journey: setup guide, from zero to a live dashboard</h1>
 <p>Follow the parts in order. Do one step, tick the box, go to the next. Nothing here needs coding. Total time: about 90 minutes the first time, most of it waiting for pages to load.</p>
 <p><strong>What you are building</strong></p>
 <pre><code>Your closers' Google Drive recordings
-        |  every 2 hours
+        |  every 30 minutes (day), hourly (night)
         v
 GitHub (the robot that runs the steps)  --&gt;  Kaggle (free GPU turns audio into text)
         |                                          |
@@ -330,18 +330,32 @@ on conflict (email) do update set role = 'admin';
 <li><label class="step"><input type="checkbox" data-i="63"><span>Watch the <strong>Logs</strong>. You should see the recordings being downloaded and transcribed one by one, and at the end a line saying <code>transcribe stage finished</code>. The first run downloads the Whisper model, so allow 15 to 30 minutes.</span></label></li>
 </ul>
 <p><strong>Make the analysis start sooner (optional)</strong></p>
-<p>Without this, analysis starts at the next 2-hour tick after transcription ends. With it, it starts immediately.</p>
+<p>Without this, analysis starts at the next scheduled run (within 30 to 60 minutes) after transcription ends. With it, it starts immediately.</p>
 <ul>
 <li><label class="step"><input type="checkbox" data-i="64"><span>On GitHub create a fine-grained token: <strong>Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token</strong>. Only this repo. Permission <strong>Actions: Read and write</strong>.</span></label></li>
 <li><label class="step"><input type="checkbox" data-i="65"><span>In the Kaggle notebook secrets add <code>GITHUB_REPO</code> = <code>YOURNAME/closer-journey</code> and <code>GITHUB_DISPATCH_TOKEN</code> = that token.</span></label></li>
 </ul>
+<p><strong>Only the last 7 days (already built in)</strong></p>
+<p>By default the robot registers only recordings of calls made in the <strong>last 7 days</strong>, judged from the date in each file name. Older recordings are ignored: not downloaded, not transcribed, no cost. From then on every new recording is picked up automatically within 30 to 60 minutes of landing in Drive (see "How it runs from now on").</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="66"><span>If you already ran the pipeline before this setting existed, the older recordings are already waiting in the database. Clean them up once: in Supabase open <strong>SQL Editor, New query</strong>, paste this, click <strong>Run</strong>:</span></label></li>
+</ul>
+<pre><code class="language-sql">delete from calls
+ where status in ('queued', 'skipped', 'error')
+   and coalesce(called_at, created_at) &lt; now() - interval '7 days';
+delete from leads l where not exists (select 1 from calls c where c.lead_id = l.id);
+delete from closers k where not exists (select 1 from calls c where c.closer_id = k.id);
+</code></pre>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="67"><span>Later, to look further back: on GitHub open <strong>Settings, Secrets and variables, Actions, Variables tab, New repository variable</strong>. Name <code>BACKFILL_DAYS</code>, value <code>30</code> (or <code>0</code> for everything). The next run registers the older recordings too. To start from an exact date instead, add a variable <code>SYNC_FROM</code> with a value such as <code>2026-12-03</code>.</span></label></li>
+</ul>
 <hr />
 <h2 id="part-8-netlify-the-dashboard-website">Part 8. Netlify (the dashboard website)</h2>
 <ul>
-<li><label class="step"><input type="checkbox" data-i="66"><span>Go to <strong>netlify.com</strong> and sign up with your GitHub account.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="67"><span>Click <strong>Add new site</strong>, <strong>Import an existing project</strong>, <strong>GitHub</strong>. Allow access and choose <code>closer-journey</code>.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="68"><span>The build settings fill in by themselves (build command <code>node scripts/build.js</code>, publish folder <code>site</code>). Do not change them.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="69"><span>Click <strong>Add environment variables</strong> (or after creating the site go to <strong>Site configuration, Environment variables</strong>). Add exactly two:</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="68"><span>Go to <strong>netlify.com</strong> and sign up with your GitHub account.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="69"><span>Click <strong>Add new site</strong>, <strong>Import an existing project</strong>, <strong>GitHub</strong>. Allow access and choose <code>closer-journey</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="70"><span>The build settings fill in by themselves (build command <code>node scripts/build.js</code>, publish folder <code>site</code>). Do not change them.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="71"><span>Click <strong>Add environment variables</strong> (or after creating the site go to <strong>Site configuration, Environment variables</strong>). Add exactly two:</span></label></li>
 </ul>
 <table>
 <thead>
@@ -362,18 +376,18 @@ on conflict (email) do update set role = 'admin';
 </tbody>
 </table>
 <ul>
-<li><label class="step"><input type="checkbox" data-i="70"><span>Click <strong>Deploy</strong>. After a minute you get a web address like <code>https://something.netlify.app</code>. Open it.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="71"><span>You should see a <strong>Sign in</strong> box, not a yellow "DEMO DATA" badge. If you see demo data, the two variables are missing or misspelled: fix them, then <strong>Deploys, Trigger deploy, Clear cache and deploy site</strong>.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="72"><span>Sign in with the email and password from Part 2.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="73"><span>Optional: <strong>Site configuration, Change site name</strong> to something memorable such as <code>burgersingh-closers</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="72"><span>Click <strong>Deploy</strong>. After a minute you get a web address like <code>https://something.netlify.app</code>. Open it.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="73"><span>You should see a <strong>Sign in</strong> box, not a yellow "DEMO DATA" badge. If you see demo data, the two variables are missing or misspelled: fix them, then <strong>Deploys, Trigger deploy, Clear cache and deploy site</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="74"><span>Sign in with the email and password from Part 2.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="75"><span>Optional: <strong>Site configuration, Change site name</strong> to something memorable such as <code>burgersingh-closers</code>.</span></label></li>
 </ul>
 <hr />
 <h2 id="part-9-first-look-and-first-training">Part 9. First look and first training</h2>
 <ul>
-<li><label class="step"><input type="checkbox" data-i="74"><span>Open the <strong>Pipeline</strong> page. You should see counts of recordings and a log of worker runs. While Kaggle is working, <strong>Transcribed</strong> climbs and then <strong>Done</strong> climbs. Nothing for you to click.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="75"><span>After the first calls are analysed, open <strong>Overview</strong>. Cards fill up and the <strong>Live activity</strong> list moves by itself.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="76"><span>Open <strong>Leads</strong>. Click any lead. You should see the <strong>Zoho CRM</strong> card with the stage, and <strong>Concerns raised</strong> with each concern and whether it was resolved.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="77"><span>If the Zoho card says "not found", the phone number is not in Zoho. If it says <strong>Unmapped status</strong>, go to <strong>Train the model, Zoho stages</strong> and choose a funnel step for that value.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="76"><span>Open the <strong>Pipeline</strong> page. You should see counts of recordings and a log of worker runs. While Kaggle is working, <strong>Transcribed</strong> climbs and then <strong>Done</strong> climbs. Nothing for you to click.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="77"><span>After the first calls are analysed, open <strong>Overview</strong>. Cards fill up and the <strong>Live activity</strong> list moves by itself.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="78"><span>Open <strong>Leads</strong>. Click any lead. You should see the <strong>Zoho CRM</strong> card with the stage, and <strong>Concerns raised</strong> with each concern and whether it was resolved.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="79"><span>If the Zoho card says "not found", the phone number is not in Zoho. If it says <strong>Unmapped status</strong>, go to <strong>Train the model, Zoho stages</strong> and choose a funnel step for that value.</span></label></li>
 </ul>
 <p><strong>Train the model (the part you asked for)</strong></p>
 <p>Open <strong>Train the model</strong>. Everything the AI uses to judge calls lives here. No JSON.</p>
@@ -424,21 +438,335 @@ on conflict (email) do update set role = 'admin';
 </tbody>
 </table>
 <ul>
-<li><label class="step"><input type="checkbox" data-i="78"><span>Open <strong>Guardrails</strong> and read the 7 starter guardrails. <strong>Edit</strong> any that do not match how you work. Click <strong>Add guardrail</strong> to add your own.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="79"><span>Open <strong>Facts</strong> and add every approved number and term: fees, royalty, agreement length, support included. The AI only checks fee and term accuracy against facts you add.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="80"><span>Open <strong>Zoho stages</strong> and check the list. Move any status to the right funnel step using the dropdown beside it. This takes effect for every lead right away and costs nothing.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="81"><span>After changing guardrails, rules, facts or answers, a yellow bar says how many calls were judged with older training. Click <strong>Re-analyse these calls</strong> when you are ready. Only those calls are re-done, not everything.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="80"><span>Open <strong>Guardrails</strong> and read the 7 starter guardrails. <strong>Edit</strong> any that do not match how you work. Click <strong>Add guardrail</strong> to add your own.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="81"><span>Open <strong>Facts</strong> and add every approved number and term: fees, royalty, agreement length, support included. The AI only checks fee and term accuracy against facts you add.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="82"><span>Open <strong>Zoho stages</strong> and check the list. Move any status to the right funnel step using the dropdown beside it. This takes effect for every lead right away and costs nothing.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="83"><span>After changing guardrails, rules, facts or answers, a yellow bar says how many calls were judged with older training. Click <strong>Re-analyse these calls</strong> when you are ready. Only those calls are re-done, not everything.</span></label></li>
 </ul>
 <p><strong>How to use the Concerns page</strong></p>
 <ul>
-<li><label class="step"><input type="checkbox" data-i="82"><span>Open <strong>Concerns</strong>. The table lists each worry from most to least frequent, with a coloured bar for how often it was resolved, resolved partly, not resolved, or not addressed.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="83"><span>Look for the red <strong>Hard to handle</strong> tag and the column <strong>Dead in Zoho if still open</strong>. These are the worries that, when left open, are followed by dead leads in Zoho. Build your pitch answers for these first.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="84"><span>Click a topic. You see real examples of what worked and what did not, who handles it best, and an <strong>AI playbook draft</strong>. Click <strong>Use as the approved answer</strong> to copy the draft into Train, or <strong>Edit</strong> to write your own. From then on the AI checks every call against it.</span></label></li>
-<li><label class="step"><input type="checkbox" data-i="85"><span>Open <strong>Calls</strong>, then any call. At the top right is <strong>Concerns raised by the prospect</strong>, with the quote, the closer's answer and a stronger answer.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="84"><span>Open <strong>Concerns</strong>. The table lists each worry from most to least frequent, with a coloured bar for how often it was resolved, resolved partly, not resolved, or not addressed.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="85"><span>Look for the red <strong>Hard to handle</strong> tag and the column <strong>Dead in Zoho if still open</strong>. These are the worries that, when left open, are followed by dead leads in Zoho. Build your pitch answers for these first.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="86"><span>Click a topic. You see real examples of what worked and what did not, who handles it best, and an <strong>AI playbook draft</strong>. Click <strong>Use as the approved answer</strong> to copy the draft into Train, or <strong>Edit</strong> to write your own. From then on the AI checks every call against it.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="87"><span>Open <strong>Calls</strong>, then any call. At the top right is <strong>Concerns raised by the prospect</strong>, with the quote, the closer's answer and a stronger answer.</span></label></li>
+</ul>
+<hr />
+<h2 id="update-of-11-dec-more-closers-lead-source-weekly-reports">Update of 11 Dec: more closers, lead source, weekly reports</h2>
+<p><strong>A. Put the new files on GitHub</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="88"><span>Unzip the new <code>closer-journey.zip</code>. Copy everything over your local <code>closer-journey</code> folder (replace files when asked). In GitHub Desktop write <code>lead source and reports</code> in the summary box, click <strong>Commit to main</strong>, then <strong>Push origin</strong>. Netlify redeploys the dashboard by itself within a minute or two.</span></label></li>
+</ul>
+<p><strong>B. Add the other closers' recordings</strong></p>
+<p>The robot, not you, must be able to open each closer's folder. Your own view access does not count. The robot only reads the folders listed in the <code>DRIVE_FOLDER_IDS</code> secret, and today that holds only one folder (Rishabh's). Do this for <strong>each</strong> other closer:</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="89"><span>Ask the closer (the owner of the folder) to open Google Drive, right-click their recordings folder, click <strong>Share</strong>, paste the robot's email (the service account email from Part 3, it looks like <code>closer-journey-robot@...iam.gserviceaccount.com</code>), set <strong>Viewer</strong>, untick <strong>Notify</strong>, click <strong>Share</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="90"><span>Open the folder in Drive and copy the ID: it is the last part of the address, after <code>/folders/</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="91"><span>On GitHub open <strong>Settings, Secrets and variables, Actions</strong>, click the pencil beside <code>DRIVE_FOLDER_IDS</code> and put all folder IDs in one line, separated by commas, with no spaces: <code>FIRSTID,SECONDID,THIRDID</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="92"><span>Do the same in the Kaggle notebook: <strong>Add-ons, Secrets</strong>, edit <code>DRIVE_FOLDER_IDS</code> to the same line (and make sure it is attached to the notebook).</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="93"><span>Start a run: <strong>Actions, closer-pipeline, Run workflow</strong> (leave skip_gpu <strong>unticked</strong>). In the <code>cpu-stages</code> log the sync line shows more recordings seen. The closer's name comes from who owns the recording file in Drive, so each new closer appears by themselves.</span></label></li>
+<li>Only the last 7 days of each closer's recordings are registered (see Part 7).</li>
+</ul>
+<p><strong>C. Lead source (Franchise Lead Source from Zoho)</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="94"><span>In Supabase open <strong>SQL Editor, New query</strong>, paste everything below, click <strong>Run</strong>. It is safe to run twice.</span></label></li>
+</ul>
+<pre><code class="language-sql">-- 11 Dec 2026: add the Zoho &quot;Franchise Lead Source&quot; to every lead. Safe to run more than once.
+alter table leads add column if not exists lead_source text;
+create index if not exists leads_source_idx on leads (lead_source);
+
+create or replace function public.apply_crm_result(p_lead uuid, p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p -&gt;&gt; 'found' = 'true' then
+    update leads set
+      zoho_id = p -&gt;&gt; 'id', crm_status = p -&gt;&gt; 'status', crm_stage = p -&gt;&gt; 'stage',
+      crm_bucket = public.crm_bucket_of(p -&gt;&gt; 'status', p -&gt;&gt; 'stage'),
+      crm_drop_reason = nullif(p -&gt;&gt; 'drop_reason', ''), crm_owner = p -&gt;&gt; 'owner', crm_closer = p -&gt;&gt; 'closer',
+      crm_token_amount = nullif(p -&gt;&gt; 'token_amount', '')::numeric, crm_fee_received = p -&gt;&gt; 'fee_received',
+      crm_status_at = nullif(p -&gt;&gt; 'status_at', '')::timestamptz, crm_matches = coalesce((p -&gt;&gt; 'matches')::int, 1),
+      lead_source = nullif(nullif(btrim(p -&gt;&gt; 'source'), ''), '-None-'),
+      crm_synced_at = now(), crm_error = null
+     where id = p_lead;
+  else
+    update leads set crm_status = null, crm_stage = null, crm_bucket = 'not_in_crm', crm_drop_reason = null,
+           crm_matches = 0, crm_synced_at = now(), crm_error = nullif(p -&gt;&gt; 'error', '')
+     where id = p_lead;
+  end if;
+end $$;
+
+-- make the robot re-read every lead that is in Zoho once, so the source is filled in for existing leads
+update leads set crm_synced_at = null where phone is not null and zoho_id is not null;
+</code></pre>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="95"><span>After the next pipeline runs, the <strong>Leads</strong> page has a <strong>Source</strong> column and an <strong>Any lead source</strong> filter, the lead page shows the source in the Zoho card, and the new <strong>Lead sources</strong> page compares every source: how many leads, average call score, how many reached a meeting, how many paid a token or won, how many died and the main drop-out reasons. Existing leads fill in over one or two runs.</span></label></li>
+</ul>
+<p><strong>D. Weekly reports</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="96"><span>Open <strong>Weekly reports</strong> in the left menu. Choose the week (last full week is the default) and a closer, or <strong>All closers</strong> for a team summary page plus a two-page report for each closer.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="97"><span>Each closer report has two A4 pages. Page 1: calls, average score against the week before, pass rate, flags, concerns resolved, score by day, strongest and lowest-scoring areas, what went well, what needs work, and a table of the week's calls. Page 2: one call to learn from and one call to review together, each with the closer's real words from the call, guardrail flags, concerns left open with a stronger answer, and a three-point coaching plan for next week.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="98"><span>Click <strong>Download PDF</strong>. In the print window choose <strong>Save as PDF</strong>, paper size <strong>A4</strong>, margins <strong>None</strong>, and tick <strong>Background graphics</strong>.</span></label></li>
+</ul>
+<hr />
+<h2 id="update-of-16-dec-follow-ups-lead-persona-and-the-daily-e-mail">Update of 16 Dec: follow-ups, lead persona, and the daily e-mail</h2>
+<p>This update adds a <strong>Follow-ups</strong> page, a <strong>Lead persona</strong> page (hot/warm/cold leads and a look-alike profile for Meta ads), and an optional <strong>daily morning e-mail</strong> to each closer and the managers. It also reads the <strong>notes</strong> your team writes on each Zoho lead.</p>
+<p><strong>A. Put the new files on GitHub</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="99"><span>Unzip the new <code>closer-journey.zip</code> over your local <code>closer-journey</code> folder (replace when asked). In GitHub Desktop write <code>follow-ups, persona, email</code>, <strong>Commit to main</strong>, then <strong>Push origin</strong>. Netlify redeploys on its own.</span></label></li>
+</ul>
+<p><strong>B. Let the robot read Zoho notes (regenerate the Zoho token once)</strong></p>
+<p>Notes are a separate permission in Zoho, so the token you made earlier cannot read them. Make a new one with the notes scope added. It stays read-only.</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="100"><span>Go to <strong>api-console.zoho.in</strong> (or <code>.com</code> / <code>.eu</code>), open your <strong>Self Client</strong>, then the <strong>Generate Code</strong> tab.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="101"><span>In <strong>Scope</strong> paste exactly this (two scopes, comma separated, no spaces):</span></label></li>
+</ul>
+<pre><code>ZohoCRM.modules.READ,ZohoCRM.modules.notes.READ
+</code></pre>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="102"><span>Time duration <strong>10 minutes</strong>, description <code>closer journey notes</code>, click <strong>Create</strong>, pick your org, copy the code.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="103"><span>Within 10 minutes run the same <code>curl</code> command from Part 5 (same Client ID and Secret, the new code). Copy the new <code>refresh_token</code>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="104"><span>On GitHub open <strong>Settings, Secrets and variables, Actions</strong>, edit <code>ZOHO_REFRESH_TOKEN</code> and paste the new token. The old one keeps working until you save, so nothing breaks in between.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="105"><span>If notes still do not appear, the Pipeline page CRM run will say <code>notes scope missing</code> — redo this step. The rest of the system works regardless.</span></label></li>
+</ul>
+<p><strong>C. Run the database update in Supabase</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="106"><span>In Supabase open <strong>SQL Editor, New query</strong>, paste everything below, click <strong>Run</strong>. It is safe to run more than once.</span></label></li>
+</ul>
+<pre><code class="language-sql">-- =====================================================================================
+-- 16 Dec 2026 — Follow-ups, Lead Persona (temperature + lookalike), Zoho notes, daily email settings.
+-- Safe to run more than once. Paste the whole block into Supabase → SQL Editor → Run.
+-- =====================================================================================
+
+-- ---- Zoho notes + persona fields copied onto each lead (read-only from Zoho) -------------------
+alter table leads add column if not exists crm_notes        jsonb;        -- [{content, by, by_email, at, title}] newest first
+alter table leads add column if not exists crm_last_note_at timestamptz;  -- time of the most recent note in Zoho
+alter table leads add column if not exists crm_last_note_by text;
+alter table leads add column if not exists crm_profile      jsonb;        -- {occupation, budget, age, city, qsr_experience, funds, ...} from Zoho fields
+create index if not exists leads_last_note_idx on leads (crm_last_note_at);
+
+-- ---- Persona (temperature + lookalike profile) lives on the lead's journey (1:1 with lead) -----
+alter table lead_journeys add column if not exists temperature text;       -- hot | warm | cold
+alter table lead_journeys add column if not exists persona     jsonb;      -- {temperature_score, reasons[], profession, work_type, employment, interests[], ...}
+
+-- ---- Follow-ups: one active follow-up per lead, rebuilt from the latest call + Zoho notes -------
+create table if not exists follow_ups (
+  lead_id          uuid primary key references leads(id) on delete cascade,
+  closer_id        uuid references closers(id) on delete set null,
+  due_at           timestamptz,                 -- when to follow up next (best estimate)
+  due_text         text,                        -- what the source actually said (&quot;Thursday 4pm&quot;, &quot;after Diwali&quot;)
+  date_assumed     boolean not null default false,  -- true = no date was stated, so it was defaulted
+  reason           text,                        -- why this follow-up exists (what happened on the last call / note)
+  action           text,                        -- what to talk about or do next
+  source           text,                        -- call | note | default
+  source_call_id   uuid references calls(id) on delete set null,
+  source_sig       text,                        -- the journey signature this was built from (new calls -&gt; rebuild)
+  confidence       text,                        -- high | medium | low
+  baseline_note_at timestamptz,                 -- newest note known when this follow-up was built (to spot fresh contact)
+  -- worker-computed state (never overwrites the human decision below)
+  auto_status      text,                        -- open | overdue | done_auto
+  auto_done_reason text,
+  -- human decision
+  status           text not null default 'pending' check (status in ('pending','done','dismissed')),
+  confirmed_by     text,
+  confirmed_at     timestamptz,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+create index if not exists follow_ups_due_idx    on follow_ups (due_at);
+create index if not exists follow_ups_closer_idx on follow_ups (closer_id, due_at);
+create index if not exists follow_ups_status_idx on follow_ups (status);
+
+-- ---- operational config (manager emails, test mode ...) — kept OUT of training so it never marks calls stale
+create table if not exists app_config (
+  key        text primary key,
+  value      jsonb not null default '{}'::jsonb,
+  updated_by text,
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.set_config(p_key text, p_value jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  insert into app_config (key, value, updated_by, updated_at) values (p_key, p_value, public.my_email(), now())
+  on conflict (key) do update set value = excluded.value, updated_by = excluded.updated_by, updated_at = now();
+end $$;
+
+-- ---- a member confirms / reschedules / dismisses a follow-up from the dashboard --------------
+create or replace function public.set_follow_up(p_lead uuid, p_status text, p_due timestamptz default null, p_note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_member() then raise exception 'not allowed'; end if;
+  if p_status not in ('pending','done','dismissed') then raise exception 'bad status'; end if;
+  update follow_ups set
+    status       = p_status,
+    due_at       = coalesce(p_due, due_at),
+    auto_status  = case when p_status = 'pending' and p_due is not null then 'open' else auto_status end,
+    auto_done_reason = case when p_status = 'pending' then null else auto_done_reason end,
+    confirmed_by = public.my_email(),
+    confirmed_at = now(),
+    updated_at   = now()
+   where lead_id = p_lead;
+end $$;
+
+-- ---- allow a new training kind: persona_rule (signals that make a lead hot or cold) ----------
+alter table training_items drop constraint if exists training_items_kind_check;
+alter table training_items add  constraint training_items_kind_check
+  check (kind in ('rule','guardrail','fact','answer','concern_topic','qualification',
+                  'instruction','glossary','crm_map','setting','persona_rule'));
+
+-- save_training_item hard-codes the allowed kinds twice; replace it so persona_rule is accepted
+create or replace function public.save_training_item(p jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_id   uuid := nullif(p -&gt;&gt; 'id', '')::uuid;
+  v_kind text := p -&gt;&gt; 'kind';
+  v_key  text := nullif(trim(coalesce(p -&gt;&gt; 'key', '')), '');
+  v_before jsonb;
+  v_action text := 'update';
+  v_kinds text[] := array['rule','guardrail','fact','answer','concern_topic','qualification','instruction','glossary','crm_map','setting','persona_rule'];
+  v_buckets text[] := array['new','not_reached','contacted','qualified','meeting_set','meeting_successful','meeting_failed',
+                            'negotiation','token_received','won','parked','dead','ignore'];
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  if v_id is null and v_key is not null and v_kind is not null then
+    select id into v_id from training_items where kind = v_kind and key = v_key;       -- upsert by key
+  end if;
+  if v_id is not null then
+    select kind, to_jsonb(t) into v_kind, v_before from training_items t where id = v_id;
+    if v_kind is null then raise exception 'item not found'; end if;
+  end if;
+  if v_kind is null or not (v_kind = any (v_kinds)) then
+    raise exception 'unknown kind';
+  end if;
+  if coalesce(trim(p -&gt;&gt; 'title'), '') = '' then raise exception 'title is required'; end if;
+  if v_kind = 'guardrail' and coalesce(p -&gt;&gt; 'severity', (v_before -&gt;&gt; 'severity'), '') not in ('critical','major','minor') then
+    raise exception 'a guardrail needs a severity (critical, major or minor)';
+  end if;
+  if v_kind = 'rule' and coalesce((p -&gt;&gt; 'weight')::int, (v_before -&gt;&gt; 'weight')::int, 0) not between 1 and 100 then
+    raise exception 'a rule needs a weight between 1 and 100';
+  end if;
+  if v_kind = 'crm_map' and not (coalesce(p -&gt; 'options' -&gt;&gt; 'bucket', v_before -&gt; 'options' -&gt;&gt; 'bucket', '') = any (v_buckets)) then
+    raise exception 'unknown funnel bucket';
+  end if;
+  if v_kind = 'answer' and coalesce(p -&gt; 'options' -&gt;&gt; 'topic', v_before -&gt; 'options' -&gt;&gt; 'topic', '') = '' then
+    raise exception 'an answer must belong to a concern topic';
+  end if;
+
+  if v_id is null then
+    v_action := 'create';
+    if v_key is null and v_kind in ('rule','guardrail','concern_topic','qualification','persona_rule') then
+      v_key := left(trim(both '_' from regexp_replace(lower(p -&gt;&gt; 'title'), '[^a-z0-9]+', '_', 'g')), 40);
+      if v_key = '' then v_key := v_kind; end if;
+      while exists (select 1 from training_items where kind = v_kind and key = v_key) loop
+        v_key := left(v_key, 34) || '_' || substr(md5(random()::text), 1, 4);
+      end loop;
+    end if;
+    insert into training_items (kind, key, title, body, severity, weight, options, active, sort, created_by, updated_by)
+    values (v_kind, v_key, trim(p -&gt;&gt; 'title'), nullif(trim(coalesce(p -&gt;&gt; 'body', '')), ''),
+            nullif(p -&gt;&gt; 'severity', ''), nullif(p -&gt;&gt; 'weight', '')::int, coalesce(p -&gt; 'options', '{}'::jsonb),
+            coalesce((p -&gt;&gt; 'active')::boolean, true), coalesce((p -&gt;&gt; 'sort')::int, 500), public.my_email(), public.my_email())
+    returning id into v_id;
+  else
+    update training_items set
+      title = trim(p -&gt;&gt; 'title'),
+      body = case when p ? 'body' then nullif(trim(coalesce(p -&gt;&gt; 'body', '')), '') else body end,
+      severity = case when p ? 'severity' then nullif(p -&gt;&gt; 'severity', '') else severity end,
+      weight = case when p ? 'weight' then nullif(p -&gt;&gt; 'weight', '')::int else weight end,
+      options = case when p ? 'options' then p -&gt; 'options' else options end,
+      active = coalesce((p -&gt;&gt; 'active')::boolean, active),
+      sort = coalesce((p -&gt;&gt; 'sort')::int, sort),
+      updated_by = public.my_email(), updated_at = now()
+     where id = v_id;
+  end if;
+  insert into training_events (item_id, kind, action, before, after, by_email)
+  values (v_id, v_kind, v_action, v_before, (select to_jsonb(t) from training_items t where id = v_id), public.my_email());
+  if v_kind = 'crm_map' then perform public.remap_crm(); end if;
+  return v_id;
+end $$;
+
+-- persona_rule changes should NOT mark call scores stale (they only affect the journey/persona roll-up),
+-- so exclude them from the training hash too.
+create or replace function public.training_hash() returns text
+language sql stable security definer set search_path = public as $$
+  select substr(md5(coalesce(string_agg(t.id::text || ':' || t.updated_at::text || ':' || t.active::text, ',' order by t.id), '')), 1, 8)
+    from training_items t where t.kind not in ('crm_map', 'persona_rule')
+$$;
+
+-- ---- row-level security + realtime + privileges for the new tables --------------------------
+do $$
+declare t text;
+begin
+  foreach t in array array['follow_ups','app_config'] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('drop policy if exists %I on %I', t || '_read', t);
+    execute format('create policy %I on %I for select to authenticated using (public.is_member())', t || '_read', t);
+  end loop;
+end $$;
+
+grant select on follow_ups, app_config to authenticated;
+grant all on follow_ups, app_config to service_role;
+revoke execute on function public.set_config(text, jsonb)                 from public, anon;
+revoke execute on function public.set_follow_up(uuid, text, timestamptz, text) from public, anon;
+grant  execute on function public.set_config(text, jsonb)                 to authenticated;
+grant  execute on function public.set_follow_up(uuid, text, timestamptz, text) to authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    begin execute 'alter publication supabase_realtime add table public.follow_ups'; exception when duplicate_object then null; end;
+  end if;
+end $$;
+
+-- ---- starter &quot;what makes a lead hot&quot; signals (safe: only added if missing) -------------------
+insert into training_items (kind, key, title, body, weight, options, sort, created_by, updated_by)
+select * from (values
+  ('persona_rule','funds_ready','Funds ready in hand','Prospect says the investment money is arranged and available now (own funds, loan approved, family backing confirmed).', 25, '{&quot;direction&quot;:&quot;hot&quot;}'::jsonb, 100, 'starter set','starter set'),
+  ('persona_rule','location_ready','Property or location ready','Prospect already has a shop, site or specific location in mind or available.', 20, '{&quot;direction&quot;:&quot;hot&quot;}'::jsonb, 110, 'starter set','starter set'),
+  ('persona_rule','clear_timeline','Wants to start soon','Prospect gives a near-term timeline to open (within ~3 months) and sounds decisive.', 15, '{&quot;direction&quot;:&quot;hot&quot;}'::jsonb, 120, 'starter set','starter set'),
+  ('persona_rule','asked_next_steps','Asks about agreement / token / next steps','Prospect themselves asks about the agreement, token amount, documentation or how to proceed.', 20, '{&quot;direction&quot;:&quot;hot&quot;}'::jsonb, 130, 'starter set','starter set'),
+  ('persona_rule','budget_below','Budget clearly below requirement','Prospect''s available budget is well under what the model needs, with no plan to bridge it.', 20, '{&quot;direction&quot;:&quot;cold&quot;}'::jsonb, 140, 'starter set','starter set'),
+  ('persona_rule','wants_foco','Only wants company-run (FOCO)','Prospect only wants a company-operated outlet and will not run it themselves.', 15, '{&quot;direction&quot;:&quot;cold&quot;}'::jsonb, 150, 'starter set','starter set'),
+  ('persona_rule','just_enquiring','Only casually enquiring','Prospect is comparing many options or just gathering information with no intent to commit.', 15, '{&quot;direction&quot;:&quot;cold&quot;}'::jsonb, 160, 'starter set','starter set')
+) as v(kind,key,title,body,weight,options,sort,created_by,updated_by)
+where not exists (select 1 from training_items t where t.kind = 'persona_rule' and t.key = v.key);
+
+-- ---- default operational config (only inserted if missing) -----------------------------------
+insert into app_config (key, value) values
+  ('followups', '{&quot;default_days&quot;: 2, &quot;active_buckets&quot;: [&quot;new&quot;,&quot;not_reached&quot;,&quot;contacted&quot;,&quot;qualified&quot;,&quot;meeting_set&quot;,&quot;meeting_successful&quot;,&quot;meeting_failed&quot;,&quot;negotiation&quot;]}'::jsonb),
+  ('email',     '{&quot;enabled&quot;: false, &quot;test_mode&quot;: true, &quot;test_to&quot;: &quot;&quot;, &quot;managers&quot;: [], &quot;send_hour_ist&quot;: 8, &quot;sender_name&quot;: &quot;Burger Singh Franchise&quot;, &quot;reply_to&quot;: &quot;&quot;}'::jsonb)
+on conflict (key) do nothing;
+</code></pre>
+<p><strong>D. Follow-ups (new page)</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="107"><span>Open <strong>Follow-ups</strong> in the left menu. Every active lead gets one follow-up, worked out from its latest call and the Zoho notes: a date, what to do and why. Tabs split them into <strong>Overdue, Due today, Upcoming, Done</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="108"><span>For each lead you can mark <strong>Done</strong>, <strong>Not needed</strong>, or <strong>Reschedule</strong> to a new date. When a closer adds a new Zoho note after the follow-up was created, it is marked done automatically (you can confirm or keep it open).</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="109"><span>If a call or note gives no date, the system defaults the follow-up to 2 days after the last contact and marks it "assumed". Change the gap in <strong>Train, Email</strong>.</span></label></li>
+<li>Only leads that are still open get a follow-up. Once a lead is <strong>Token received, Won or Dead</strong> in Zoho, its follow-up is removed.</li>
+</ul>
+<p><strong>E. Lead persona and low-hanging fruit (new page)</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="110"><span>Open <strong>Lead persona</strong>. Each lead is scored <strong>hot, warm or cold</strong> from the call sentiment, buying signals and the Zoho profile. <strong>Low-hanging fruit</strong> lists the hot leads to chase first, with the evidence for why.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="111"><span>The <strong>Look-alike profile for Meta targeting</strong> shows the occupation, budget, city, funding source and interests most common among leads that reached a meeting or paid a token, with a conversion rate next to each value. Use the high-conversion values to build look-alike and interest audiences.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="112"><span>Teach the model what "hot" means for you in <strong>Train, Lead scoring</strong>: add signals (for example "Funds ready in hand" as hotter, "Only wants FOCO" as colder) with a strength. Seven starter signals are included.</span></label></li>
+</ul>
+<p><strong>F. Daily morning e-mail (optional)</strong></p>
+<p>Each closer gets their follow-ups (overdue, due today, next 3 days) and their hot leads, with what to say. Managers get a team summary. It is sent through your company Google Workspace.</p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="113"><span><strong>Pick a sending mailbox</strong> (your own or a shared one like <code>followups@yourdomain</code>). Turn on 2-Step Verification for it, then at <strong>myaccount.google.com, Security</strong> generate an <strong>App password</strong> (16 characters). If you do not see "App passwords", your Workspace admin has disabled them — ask the admin to allow app passwords, or tell me and we will use the Google service account instead.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="114"><span>On GitHub add two secrets (<strong>Settings, Secrets and variables, Actions</strong>): <code>GMAIL_USER</code> = the mailbox address, <code>GMAIL_APP_PASSWORD</code> = the app password.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="115"><span>Add a repository <strong>variable</strong> <code>DASHBOARD_URL</code> = your Netlify address (for example <code>https://burgersingh-closers.netlify.app</code>) so the e-mails can link back.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="116"><span>In the dashboard open <strong>Train, Email</strong>. Keep <strong>Test mode</strong> on, put your own address in <strong>Test / preview recipient</strong>, tick <strong>Send the daily e-mail</strong>, add the <strong>manager e-mails</strong>, set the sender name and reply-to, and <strong>Save</strong>.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="117"><span>While test mode is on, every e-mail (closers and managers) comes to you so you can check it. The next scheduled run on or after the send hour (8 IST) sends once that day. GitHub may start it up to an hour late.</span></label></li>
+<li><label class="step"><input type="checkbox" data-i="118"><span>When you are happy, turn <strong>Test mode off</strong> and save. From the next morning each closer gets their own e-mail and the managers get the summary.</span></label></li>
+<li>Closers are e-mailed at their own address, which is the Google Drive owner of their recordings. The secret app password lives only in GitHub, never in the dashboard or Netlify.</li>
+</ul>
+<p><strong>G. The weekly report now shows more</strong></p>
+<ul>
+<li><label class="step"><input type="checkbox" data-i="119"><span><strong>Weekly reports</strong> now opens with a one-line verdict per closer, their follow-up discipline, their hot leads, and a <strong>Leads to chase next week</strong> list on page 2. The team page ranks follow-up discipline and lists the team's hottest leads.</span></label></li>
 </ul>
 <hr />
 <h2 id="how-it-runs-from-now-on">How it runs from now on</h2>
-<p>You do nothing. Every 2 hours the robot registers new recordings, copies Zoho stages, analyses finished transcripts, rebuilds lead journeys and refreshes concern playbooks. It starts the free GPU only when recordings are waiting. The dashboard updates by itself within about a second.</p>
+<p>You do nothing. Every 30 minutes during the day (about 08:30 to 22:30 IST) and every hour overnight, the robot registers new recordings from Drive, copies Zoho stages, analyses finished transcripts, rebuilds lead journeys and refreshes concern playbooks. It also keeps follow-ups up to date, and sends the morning e-mail once a day if you have turned it on. It starts the free GPU only when recordings are waiting. The dashboard updates by itself within about a second.</p>
 <h2 id="if-something-goes-wrong">If something goes wrong</h2>
 <table>
 <thead>
@@ -453,12 +781,28 @@ on conflict (email) do update set role = 'admin';
 <td>Netlify variables missing. Re-check Part 8.</td>
 </tr>
 <tr>
+<td>GitHub run fails with <code>permission denied for table worker_runs</code> (code 42501)</td>
+<td>The database tables were created without permission for the robot's secret key. In Supabase open <strong>SQL Editor, New query</strong>, paste the snippet below, click <strong>Run</strong>, then in GitHub <strong>Actions</strong> click the failed run and <strong>Re-run all jobs</strong>. The newest <code>schema.sql</code> already includes this, so a brand new project does not need it.</td>
+</tr>
+<tr>
 <td>Dashboard is empty after signing in</td>
 <td>Your email is not in <code>app_members</code>. Re-run the admin line in Part 2 with the exact email you sign in with.</td>
 </tr>
 <tr>
 <td>Pipeline shows 0 recordings</td>
 <td>Open the latest GitHub Actions run and read the red step. Usually Drive is not shared with the robot.</td>
+</tr>
+<tr>
+<td>Far fewer recordings than your Drive holds</td>
+<td>Expected: only the last 7 days are registered. Add the <code>BACKFILL_DAYS</code> variable (end of Part 7) to look further back.</td>
+</tr>
+<tr>
+<td>GitHub warns about Actions minutes</td>
+<td>The free plan gives private repos 2,000 minutes a month. Make the repo public (the code holds no secrets) or make the schedule in <code>.github/workflows/pipeline.yml</code> less frequent.</td>
+</tr>
+<tr>
+<td>GitHub run: <code>start-gpu</code> fails with <code>No module named 'six'</code></td>
+<td>Open <code>.github/workflows/pipeline.yml</code> on GitHub, change <code>pip install kaggle</code> to <code>pip install kaggle six</code>, commit, then start a NEW run with <strong>Run workflow</strong> (Re-run jobs reuses the old file).</td>
 </tr>
 <tr>
 <td>Recordings stuck at <strong>Queued</strong></td>
@@ -482,6 +826,16 @@ on conflict (email) do update set role = 'admin';
 </tr>
 </tbody>
 </table>
+<p><strong>Permission fix snippet</strong> (safe to run more than once):</p>
+<pre><code class="language-sql">grant usage on schema public to anon, authenticated, service_role;
+revoke all on all tables in schema public from anon;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+grant select on all tables in schema public to authenticated;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+</code></pre>
 <h2 id="safety-notes">Safety notes</h2>
 <ul>
 <li>Never paste the <strong>secret</strong> Supabase key, the Anthropic key, the Zoho secrets or the Google JSON into Netlify, a chat, or an email. They belong only in GitHub and Kaggle secrets.</li>

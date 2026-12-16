@@ -111,9 +111,13 @@
       if (!l.phone) { l.crm_bucket = null; l.crm_synced_at = null; return; }
       if (R() < .06) { Object.assign(l, { crm_bucket: 'not_in_crm', crm_synced_at: new Date(now - between(.1, 5) * 3600000).toISOString() }); return; }
       const [status, stage, bucket] = crmFor(j.stage, j.momentum);
+      const SRC = [['Facebook', 22], ['Instagram', 12], ['Google Ads', 18], ['Website', 14], ['Franchise India', 8], ['Franchise Discovery', 6], ['Incoming Call', 7], ['Franchise Referral', 5], ['WhatsApp', 8]];
+      const GOOD_SRC = ['Franchise Referral', 'Incoming Call', 'Google Ads', 'Franchise India'], POOR_SRC = ['Facebook', 'Instagram', 'WhatsApp'];
+      const pool = SRC.flatMap(([n, w]) => Array(w * (['won', 'token_received', 'negotiation', 'meeting_successful'].includes(bucket) && GOOD_SRC.includes(n) ? 2 : bucket === 'dead' && POOR_SRC.includes(n) ? 2 : 1)).fill(n));
+      const lead_source = pool[Math.floor(R() * pool.length)];
       const reasons = deathTopic && !T[deathTopic] ? [] : null;
       Object.assign(l, {
-        zoho_id: '4' + String(Math.floor(R() * 1e15)).padStart(15, '0'), crm_status: status, crm_stage: stage, crm_bucket: bucket,
+        lead_source, zoho_id: '4' + String(Math.floor(R() * 1e15)).padStart(15, '0'), crm_status: status, crm_stage: stage, crm_bucket: bucket,
         crm_drop_reason: bucket === 'dead' ? ({ roi_payback: "ROI... Didn't understand the model", setup_cost_high: 'Setup cost too high', royalty_fee_high: 'Royalty or franchise fee too high', foco_model: 'Looking for FOCO', trust_proof: 'Invested somewhere else' }[deathTopic] || 'Budget is too low') : null,
         crm_owner: pick(owners), crm_closer: closer?.name || null, crm_token_amount: ['token_received', 'won'].includes(bucket) ? pick([100000, 200000, 250000]) : null,
         crm_fee_received: bucket === 'won' ? pick([500000, 800000]) : null, crm_status_at: new Date(new Date(l.last_call_at).getTime() + between(.2, 2) * DAY).toISOString(),

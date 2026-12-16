@@ -5,7 +5,7 @@ Real-time dashboard for Burger Singh closer call recordings: every recording in 
 **New here? Follow `SETUP-GUIDE.md` (step by step, no coding). The rest of this file is reference.**
 
 ```
-Google Drive (DriveSyncFiles)            GitHub Actions, every 2 h (free, CPU)
+Google Drive (DriveSyncFiles)            GitHub Actions, every 30 min (free, CPU)
    *.m4a, owner = closer   ───────────►  1 sync     register new recordings, closer = Drive owner,
                                                     lead = phone number (or saved contact name)
                                          crm      Zoho CRM (read-only): lead stage by phone number
@@ -88,6 +88,21 @@ Power users can still bulk-load: `python -m closerqa rubric push my_rubric.json`
 Create a Self Client at api-console.zoho.in (scope `ZohoCRM.modules.READ`), exchange its code once for a refresh token (SETUP-GUIDE.md, Part 5), then set `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` as GitHub secrets (and the variables `ZOHO_ACCOUNTS_URL` / `ZOHO_API_URL` if you are not on the `.in` data centre). Two steps use it:
 * `resolve`: links a saved contact name to a phone number only when exactly one Lead/Contact matches.
 * `crm`: for every lead with a phone number, searches Zoho Leads by the last 10 digits (exact match after normalising, including converted leads), picks the most recently changed record when duplicates exist, and stores Lead_Status, Stage, drop-out reason, token amount, fee received, owner and time. The status is turned into a funnel step (meeting set, meeting successful, negotiation, token received, won, parked, dead, ...) by the **Zoho stages** map in Train; unknown values show as "Unmapped status" until you map them. Open leads re-sync every 6 hours, closed ones every 48. Nothing is ever written to Zoho.
+
+## Which recordings are processed
+
+Only calls from the last `BACKFILL_DAYS` days (default 7; judged from the date in the file name, else the Drive upload time) are registered. `BACKFILL_DAYS=0` means no limit; `SYNC_FROM=2026-12-03` sets an exact start date. Both are GitHub repository variables. Older files are never downloaded or transcribed. New recordings are polled every 30 minutes in the day and hourly overnight; the GPU only starts when something is waiting. True instant triggering would need Drive push notifications, which is not built.
+
+
+## Follow-ups, persona and the daily e-mail
+
+Each active lead gets one **follow-up** (date, action, reason), worked out by the journey step from the latest call and the Zoho notes; dateless cases default to `BACKFILL`-style `default_days` (2) after the last contact. A no-LLM refresh marks each follow-up overdue/done and removes it once the lead closes. The **Follow-ups** page lets a member mark done / not needed / reschedule (RPC `set_follow_up`).
+
+Every lead journey also carries a **temperature** (hot/warm/cold), a win estimate and a **persona** (profession, employment, interests, Zoho profile) for look-alike targeting. Hot-lead rules are trainable (`persona_rule` items in Train -> Lead scoring).
+
+The optional **daily e-mail** (`closerqa email`, and automatically in `analyze`/`all` at the send hour) goes to each closer and the managers through the company Google Workspace over SMTP (`GMAIL_USER` + `GMAIL_APP_PASSWORD`). Recipients and on/off live in `app_config` (Train -> Email), never in code.
+
+The robot reads Zoho **notes** (needs `ZohoCRM.modules.notes.READ` in the token) and copies persona fields (occupation, budget, age, city, funds) onto each lead.
 
 ## Transcription model
 Default: `Oriserve/Whisper-Hindi2Hinglish-Apex` (a Whisper large-v3 fine-tune for code-mixed Hindi-English phone speech) with `ASR_LANGUAGE=hi`. If it fails to load, the worker falls back to faster-whisper `large-v3`. Switch with `ASR_ENGINE` / `ASR_MODEL`, e.g. `faster-whisper` + `large-v3-turbo`. Recordings are single-channel phone-recorder files, so speakers are not separated by audio; Claude labels closer vs prospect from context. **Run a 20-call comparison of two models on your own recordings before trusting any WER claims.**

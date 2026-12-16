@@ -57,6 +57,9 @@ def compile_rubric(items: list[dict], version: str, base: dict | None = None) ->
     r["approved_answers"] = [{"topic": _opts(i).get("topic"), "concern": i["title"], "answer": i.get("body") or ""}
                              for i in by("answer") if _opts(i).get("topic") in known and i.get("body")]
     r["crm_map"] = [{"field": _opts(i).get("zoho_field"), "value": i["title"], "bucket": _opts(i).get("bucket")} for i in by("crm_map")]
+    r["persona_rules"] = [{"title": i["title"], "body": i.get("body") or i["title"],
+                           "direction": _opts(i).get("direction") or "hot", "weight": int(i.get("weight") or 10)}
+                          for i in by("persona_rule")]
     r["version"] = version
     r["name"] = f"Trained rubric {version}"
     return r

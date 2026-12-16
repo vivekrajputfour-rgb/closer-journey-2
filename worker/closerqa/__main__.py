@@ -23,7 +23,7 @@ from .config import load_dotenv, load_rubric_file
 def main(argv=None) -> int:
     load_dotenv()
     ap = argparse.ArgumentParser(prog="closerqa")
-    ap.add_argument("command", choices=["sync", "transcribe", "analyze", "journeys", "resolve", "crm", "insights", "pending", "all", "rubric"])
+    ap.add_argument("command", choices=["sync", "transcribe", "analyze", "journeys", "resolve", "crm", "insights", "followups", "email", "pending", "all", "rubric"])
     ap.add_argument("arg", nargs="?", help="rubric: 'push'")
     ap.add_argument("file", nargs="?")
     ap.add_argument("--budget-min", type=float, default=None, help="stop starting new work after this many minutes")
@@ -61,6 +61,13 @@ def main(argv=None) -> int:
             out["journeys"] = pipeline.journeys(store)
         if args.command in ("insights", "analyze", "all"):
             out["insights"] = pipeline.insights(store)
+        if args.command in ("followups", "journeys", "analyze", "crm", "all"):
+            out["followups"] = pipeline.followups(store)
+        if args.command in ("email", "analyze", "all"):
+            # 'email' forces a send now (for testing); the scheduled 'analyze' run only sends in the
+            # morning window, once per day, and only when the daily e-mail is enabled in Train -> Email.
+            from .emailer import run_daily
+            out["email"] = run_daily(store, force=(args.command == "email"))
     print(json.dumps(out, default=str))
     return 0
 

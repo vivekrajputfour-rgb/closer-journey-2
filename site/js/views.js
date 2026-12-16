@@ -20,7 +20,7 @@ const ICON = {
 };
 const ic = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${ICON[n]}</svg>`;
 
-const S = { leads: { q: '', stage: '', bucket: '', momentum: '', cold: false, sort: 'last', dir: -1, page: 0 },
+const S = { leads: { q: '', stage: '', bucket: '', source: '', momentum: '', cold: false, sort: 'last', dir: -1, page: 0 },
             calls: { q: '', status: '', verdict: '', outcome: '', page: 0 },
             flagTab: 'open', flagSev: '', openCalls: new Set(), detail: {}, loading: new Set(), ruleErr: '' };
 
@@ -221,9 +221,9 @@ function checkMeansFor(id) {
    ===================================================================================== */
 function leadsTable(list, compact = false) {
   if (!list.length) return empty('No leads match.');
-  return `<div class="tbl-wrap"><table><thead><tr><th>Lead</th>${compact ? '' : '<th>Closer</th>'}<th class="num">Calls</th><th>Last call</th><th>Stage</th>${compact ? '' : '<th>Zoho</th>'}<th>Momentum</th>${compact ? '' : '<th class="num">Win %</th><th class="num">Avg score</th>'}</tr></thead><tbody>
+  return `<div class="tbl-wrap"><table><thead><tr><th>Lead</th>${compact ? '' : '<th>Closer</th>'}<th class="num">Calls</th><th>Last call</th><th>Stage</th>${compact ? '' : '<th>Zoho</th>'}${compact ? '' : '<th>Source</th>'}<th>Momentum</th>${compact ? '' : '<th class="num">Win %</th><th class="num">Avg score</th>'}</tr></thead><tbody>
   ${list.map(l => { const j = D.journeys[l.id]; return `<tr class="click" data-go="#/lead/${l.id}"><td><div class="who">${avatar(leadName(l))}<div>${esc(leadName(l))}<div class="small muted" style="font-weight:400">${esc(leadSub(l))}</div></div></div></td>
-    ${compact ? '' : `<td>${esc((l.closer_ids || []).map(closerName).join(', '))}</td>`}<td class="num">${l.call_count}</td><td>${rel(l.last_call_at)}</td><td>${stagePill(j?.stage)}</td>${compact ? '' : `<td>${l.crm_bucket ? bucketPill(l.crm_bucket, l.crm_status || '') : '<span class="muted small">–</span>'}</td>`}<td>${momPill(j?.momentum)}</td>
+    ${compact ? '' : `<td>${esc((l.closer_ids || []).map(closerName).join(', '))}</td>`}<td class="num">${l.call_count}</td><td>${rel(l.last_call_at)}</td><td>${stagePill(j?.stage)}</td>${compact ? '' : `<td>${l.crm_bucket ? bucketPill(l.crm_bucket, l.crm_status || '') : '<span class="muted small">–</span>'}</td>`}${compact ? '' : `<td class="small">${l.lead_source ? esc(l.lead_source) : '<span class="muted">–</span>'}</td>`}<td>${momPill(j?.momentum)}</td>
     ${compact ? '' : `<td class="num">${j?.win_probability ?? '–'}</td><td class="num">${l.avg_score != null ? scorePill(l.avg_score) : '–'}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
 }
 function filteredLeads() {
@@ -232,6 +232,7 @@ function filteredLeads() {
   if (q) list = list.filter(l => (leadName(l) + ' ' + (l.phone || '')).toLowerCase().includes(q));
   if (S.leads.stage) list = list.filter(l => D.journeys[l.id]?.stage === S.leads.stage);
   if (S.leads.bucket) list = list.filter(l => l.crm_bucket === S.leads.bucket);
+  if (S.leads.source) list = list.filter(l => sourceKey(l) === S.leads.source);
   if (S.leads.momentum) list = list.filter(l => D.journeys[l.id]?.momentum === S.leads.momentum);
   if (S.leads.cold) list = list.filter(l => daysAgo(l.last_call_at) > 7 && !['lost', 'won', 'token_paid'].includes(D.journeys[l.id]?.stage));
   const key = { last: l => l.last_call_at || '', calls: l => l.call_count, score: l => l.avg_score ?? -1, win: l => D.journeys[l.id]?.win_probability ?? -1, name: l => leadName(l).toLowerCase() }[S.leads.sort];
@@ -240,11 +241,13 @@ function filteredLeads() {
 function viewLeads(params) {
   if (params.stage !== undefined) { S.leads.stage = params.stage; S.leads.page = 0; }
   if (params.bucket !== undefined) { S.leads.bucket = params.bucket; S.leads.page = 0; }
+  if (S.leads._sig !== location.hash) { S.leads._sig = location.hash; if (params.source !== undefined) { S.leads.source = params.source; S.leads.page = 0; } }
   const list = filteredLeads(), per = 40, pages = Math.max(1, Math.ceil(list.length / per)), pg = Math.min(S.leads.page, pages - 1);
   return `<div class="filters">
     <input type="search" id="leadQ" placeholder="Search name or phone…" value="${esc(S.leads.q)}">
     <select id="leadStage"><option value="">All stages</option>${STAGE_ORDER().map(s => `<option value="${s}" ${S.leads.stage === s ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
     <select id="leadBucket"><option value="">Any Zoho stage</option>${BUCKETS.filter(b => !['ignore'].includes(b.id)).map(b => `<option value="${b.id}" ${S.leads.bucket === b.id ? 'selected' : ''}>${esc(b.label)}</option>`).join('')}</select>
+    <select id="leadSource"><option value="">Any lead source</option>${sourceCounts().map(([s, n]) => `<option value="${esc(s)}" ${S.leads.source === s ? 'selected' : ''}>${esc(s)} (${n})</option>`).join('')}</select>
     <select id="leadMom"><option value="">Any momentum</option>${['rising', 'steady', 'stalling', 'lost', 'won'].map(s => `<option value="${s}" ${S.leads.momentum === s ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
     <button class="chip-btn ${S.leads.cold ? 'on' : ''}" data-act="toggleCold">Going cold (7d+)</button>
     <select id="leadSort"><option value="last" ${S.leads.sort === 'last' ? 'selected' : ''}>Sort: last call</option><option value="win" ${S.leads.sort === 'win' ? 'selected' : ''}>Sort: win chance</option><option value="score" ${S.leads.sort === 'score' ? 'selected' : ''}>Sort: avg score</option><option value="calls" ${S.leads.sort === 'calls' ? 'selected' : ''}>Sort: calls</option><option value="name" ${S.leads.sort === 'name' ? 'selected' : ''}>Sort: name</option></select>
@@ -280,7 +283,10 @@ function viewLead(id) {
         <div class="tl">${calls.map((c, i) => callCard(c, i, calls[i - 1])).join('') || empty('No calls.')}</div></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      ${leadFollowupCard(l)}
+      ${leadPersonaCard(l)}
       ${leadCrmCard(l)}
+      ${leadNotesCard(l)}
       ${jj.next_best_action ? `<div class="callout"><h3>Next best action</h3><p>${esc(jj.next_best_action)}</p></div>` : ''}
       ${(jj.risks || []).length ? `<div class="card"><h2>Risks</h2><ul class="list-tight" style="margin-top:8px">${jj.risks.map(r => `<li><span>${ic('alert', 'width="14" height="14" style="color:var(--crit);vertical-align:-2px"')} ${esc(r)}</span></li>`).join('')}</ul></div>` : ''}
       ${leadConcernsCard(l, jj)}
