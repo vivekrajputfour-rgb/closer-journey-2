@@ -1,30 +1,23 @@
 name: closer-pipeline
 
 # Every 30 minutes in the working day (08:30-22:30 IST) and hourly overnight: register new Drive recordings (only calls from the last
-# BACKFILL_DAYS days, default 7), copy lead stages from Zoho, analyse anything already transcribed (Claude Haiku), rebuild lead journeys,
-# and start the free Kaggle GPU only when recordings are waiting to be transcribed.
-# GitHub's free plan gives private repos 2,000 minutes a month; if you run low make the repo public or change these times.
+# BACKFILL_DAYS days, default 7), copy lead stages from Zoho, transcribe new recordings with Groq's hosted Whisper (no GPU needed),
+# analyse anything transcribed (Claude Haiku), and rebuild lead journeys + follow-ups. Everything runs here on GitHub Actions.
+# GitHub's free plan gives private repos 2,000 minutes a month; this repo is public, so minutes are unlimited.
 on:
   schedule:
     - cron: "7,37 3-16 * * *"      # UTC; = every 30 min from 08:37 to 22:07 IST
     - cron: "17 17-23,0-2 * * *"   # UTC; = hourly through the night
   workflow_dispatch:
-    inputs:
-      skip_gpu:
-        description: "Do not start Kaggle (used when Kaggle itself triggers this run)"
-        type: boolean
-        default: false
 
 concurrency:
   group: closer-pipeline
   cancel-in-progress: false
 
 jobs:
-  cpu-stages:
+  pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    outputs:
-      to_transcribe: ${{ steps.pending.outputs.to_transcribe }}
+    timeout-minutes: 330           # generous, so a one-time backlog can clear in a single run; normal runs finish in minutes
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -42,15 +35,21 @@ jobs:
       ZOHO_ACCOUNTS_URL: ${{ vars.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.in' }}
       ZOHO_API_URL: ${{ vars.ZOHO_API_URL || 'https://www.zohoapis.in' }}
       ANALYSIS_MODEL: ${{ vars.ANALYSIS_MODEL || 'claude-haiku-5-5' }}
+      # Transcription through Groq's hosted Whisper (free tier, no GPU). Get a key at console.groq.com and add it as the GROQ_API_KEY secret.
+      ASR_ENGINE: groq
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'whisper-large-v3' }}   # set to whisper-large-v3-turbo to stay strictly on the free tier
       # Daily follow-up e-mail through the company Google Workspace (optional). Recipients and on/off are set in Dashboard -> Train -> Email.
       GMAIL_USER: ${{ secrets.GMAIL_USER }}
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-      DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}    # e.g. https://burgersingh-closers.netlify.app — used for links in the e-mail
+      DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}    # e.g. https://closercallanalysis.netlify.app — used for links in the e-mail
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: worker/requirements.txt }
       - run: pip install -r worker/requirements.txt
+      - name: Install ffmpeg (audio conversion for transcription)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Register new recordings from Google Drive
         working-directory: worker
         run: python -m closerqa sync
@@ -62,37 +61,10 @@ jobs:
         if: env.ZOHO_REFRESH_TOKEN != ''
         working-directory: worker
         run: python -m closerqa crm
+      - name: Transcribe new recordings (Groq Whisper, no GPU)
+        if: env.GROQ_API_KEY != ''
+        working-directory: worker
+        run: python -m closerqa transcribe --budget-min 280
       - name: Analyse calls, rebuild journeys + follow-ups, refresh playbooks, send the morning e-mail if due
         working-directory: worker
-        run: python -m closerqa analyze --budget-min 60
-      - name: How much is waiting for the GPU?
-        id: pending
-        working-directory: worker
-        run: |
-          out=$(python -m closerqa pending)
-          echo "$out"
-          echo "to_transcribe=$(echo "$out" | python -c 'import sys,json; print(json.load(sys.stdin)["to_transcribe"])')" >> "$GITHUB_OUTPUT"
-
-  start-gpu:
-    needs: cpu-stages
-    if: ${{ needs.cpu-stages.outputs.to_transcribe != '0' && inputs.skip_gpu != true }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install kaggle six    # recent kaggle releases forget to list "six"
-      - name: Start the Kaggle transcription kernel unless one is already running
-        run: |
-          slug="$KAGGLE_USERNAME/closer-journey-transcriber"
-          status=$(kaggle kernels status "$slug" 2>&1 || true)
-          echo "$status"
-          if echo "$status" | grep -qiE 'running|queued'; then
-            echo "Kernel already busy - nothing to do."; exit 0
-          fi
-          sed -i "s/KAGGLE_USERNAME/$KAGGLE_USERNAME/" kaggle/kernel/kernel-metadata.json
-          kaggle kernels push -p kaggle/kernel
+        run: python -m closerqa analyze --budget-min 40

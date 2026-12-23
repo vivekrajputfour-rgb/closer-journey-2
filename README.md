@@ -4,6 +4,8 @@ Real-time dashboard for Burger Singh closer call recordings: every recording in 
 
 **New here? Follow `SETUP-GUIDE.md` (step by step, no coding). The rest of this file is reference.**
 
+> **Update of 23 Dec — transcription moved from Kaggle to Groq.** Recordings are now transcribed through Groq's hosted Whisper (`ASR_ENGINE=groq`), which runs inside the GitHub Actions pipeline with no GPU. Kaggle is no longer used. Add a free Groq key as the `GROQ_API_KEY` GitHub secret; optionally set a `GROQ_MODEL` repository variable (`whisper-large-v3` default, or `whisper-large-v3-turbo` for the free tier). The Groq path paces itself under the free tier's 20 requests/minute and backs off on rate limits. The `kaggle/` folder and `KAGGLE_*` secrets are now unused and can be ignored or removed.
+
 ```
 Google Drive (DriveSyncFiles)            GitHub Actions, every 30 min (free, CPU)
    *.m4a, owner = closer   ───────────►  1 sync     register new recordings, closer = Drive owner,

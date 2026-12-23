@@ -1,5 +1,7 @@
 # Closer Journey: setup guide, from zero to a live dashboard
 
+> **Update of 23 Dec — transcription now runs on Groq, not Kaggle.** The free Kaggle GPU was unreliable (jobs sat queued for hours), so recordings are now transcribed through Groq's hosted Whisper, which runs inside the normal GitHub pipeline — no GPU, no Kaggle, no waiting. **What changed for setup:** you no longer need the Kaggle account, the Kaggle secrets, or the `start-gpu` step. Instead, get a free API key at **console.groq.com**, and add it to GitHub as a secret named **`GROQ_API_KEY`**. Everything else below is the same; wherever the old steps mention Kaggle, you can skip it. (Optional: to stay strictly on Groq's free tier, add a GitHub repository *variable* `GROQ_MODEL` = `whisper-large-v3-turbo`; the default `whisper-large-v3` is a little sharper on Hindi.)
+
 Follow the parts in order. Do one step, tick the box, go to the next. Nothing here needs coding. Total time: about 90 minutes the first time, most of it waiting for pages to load.
 
 **What you are building**

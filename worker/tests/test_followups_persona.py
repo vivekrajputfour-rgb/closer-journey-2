@@ -12,6 +12,16 @@ from closerqa.journey import JourneyBuilder
 from test_pipeline import FILES, FakeClaude, FakeDrive, FakeTranscriber, run_sync, store  # noqa: F401
 
 
+class TruncatedJourneyClaude(FakeClaude):
+    """Simulates the model running out of output tokens on a long history (tool call missing 'stage')."""
+    def create(self, **kw):
+        resp = super().create(**kw)
+        if kw["tools"][0]["name"] == "submit_lead_journey":
+            resp.content[0].input.pop("stage", None)       # truncated output
+            resp.stop_reason = "max_tokens"
+        return resp
+
+
 class JourneyClaude(FakeClaude):
     """A multi-call journey that also returns temperature, persona and a dated follow-up."""
     def create(self, **kw):
@@ -27,6 +37,17 @@ class JourneyClaude(FakeClaude):
                            "due_text": "call Saturday evening", "reason": "Agreement sent, awaiting sign-off",
                            "action": "Confirm the agreement and fix the token payment date", "confidence": "high"})
         return resp
+
+
+def test_journey_falls_back_when_model_output_is_truncated(store):
+    claude = TruncatedJourneyClaude()
+    rubric = _prep(store, claude)
+    res = pipeline.journeys(store, builder=JourneyBuilder(rubric, client=claude))
+    assert res["errors"] == 0                                     # no lead should error out
+    lead = next(l for l in store.b.select("leads") if l["phone"] == "9876543210")
+    j = store.b.select("lead_journeys", {"lead_id": lead["id"]})[0]
+    assert j["stage"] and j["temperature"] in ("hot", "warm", "cold")   # still gets a journey + temperature
+    assert store.b.select("follow_ups", {"lead_id": lead["id"]})        # and a follow-up
 
 
 def _prep(store, claude):

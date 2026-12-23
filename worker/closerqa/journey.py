@@ -8,6 +8,7 @@ from .config import settings
 from .filenames import IST
 
 MOMENTUM = ["rising", "steady", "stalling", "lost", "won"]
+MAX_JOURNEY_CALLS = 20          # cap the calls sent to the journey model so very long histories don't overflow the output
 
 
 def _as_list(v):
@@ -301,18 +302,29 @@ class JourneyBuilder:
             j["journey"]["facts"] = facts
             return j
         today = datetime.now(IST).strftime("%Y-%m-%d (%A)")
+        shown = scored[-MAX_JOURNEY_CALLS:]                    # a journey needs recent history, not every call
+        more = (f"(only the most recent {MAX_JOURNEY_CALLS} of {len(scored)} calls are shown below; earlier ones are summarised by the facts)\n"
+                if len(scored) > MAX_JOURNEY_CALLS else "")
         user = (f"LEAD: {lead.get('display_name') or lead.get('phone')}\n"
-                f"CALLS ({len(scored)}), oldest first:\n{digest(scored)}\n\n"
+                f"CALLS ({len(scored)}), oldest first:\n{more}{digest(shown)}\n\n"
                 f"{notes_block(lead)}{profile_block(lead)}"
                 f"FACTS: days between calls {facts['gaps_days']}, days since last call {facts['days_since_last_call']}.\n"
                 f"TODAY'S DATE: {today} (Asia/Kolkata). Resolve every relative date against this.")
-        resp = self.client.messages.create(
-            model=self.cfg["model"], max_tokens=3000,
-            system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],
-            tools=[self.tool], tool_choice={"type": "tool", "name": self.tool["name"]},
-            messages=[{"role": "user", "content": user}])
-        block = next(b for b in resp.content if b.type == "tool_use")
-        r = block.input if isinstance(block.input, dict) else json.loads(block.input)
+        try:
+            resp = self.client.messages.create(
+                model=self.cfg["model"], max_tokens=4096,
+                system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],
+                tools=[self.tool], tool_choice={"type": "tool", "name": self.tool["name"]},
+                messages=[{"role": "user", "content": user}])
+            block = next((b for b in resp.content if b.type == "tool_use"), None)
+            r = (block.input if isinstance(block.input, dict) else json.loads(block.input)) if block else {}
+            if not r.get("stage") or not r.get("momentum"):          # truncated / invalid tool call
+                raise ValueError(f"incomplete journey output (stop_reason={resp.stop_reason})")
+        except Exception as e:                                       # noqa: BLE001 — never let one lead stall the stage
+            print(f"[journeys] model output unusable for lead {lead.get('id')} ({len(scored)} calls), using the latest call instead: {e}", flush=True)
+            j = single_call_journey(scored[-1], self.rubric, facts, lead)
+            j["journey"]["facts"] = facts
+            return j
         stale = settings()["journey_stale_days"]
         risks = list(r.get("risks") or [])
         if facts["days_since_last_call"] is not None and facts["days_since_last_call"] > stale and r.get("stage") not in ("won", "lost", "token_paid"):

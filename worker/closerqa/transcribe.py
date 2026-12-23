@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from .config import settings
@@ -68,6 +69,7 @@ class Transcriber:
         self.model_name = self.cfg["model"] if self.engine != "groq" else self.cfg["groq_model"]
         self.prompt = ("Franchise sales call. " + ", ".join(glossary)) if glossary else None
         self._model = None
+        self._last_groq = 0.0
 
     # ---------------------------------------------------------------- loading
     def _device(self) -> str:
@@ -134,21 +136,38 @@ class Transcriber:
 
     def _run_groq(self, audio: Path, tmp: Path) -> list[dict]:
         import requests
-        ogg = to_ogg(audio, tmp / "a.ogg")
+        ogg = to_ogg(audio, tmp / "a.ogg")                      # opus mono 24k keeps calls well under the 25 MB free-tier cap
         key = os.environ["GROQ_API_KEY"]
         data = {"model": self.cfg["groq_model"], "response_format": "verbose_json", "temperature": "0"}
         if self.cfg["language"]:
             data["language"] = self.cfg["language"]
         if self.prompt:
             data["prompt"] = self.prompt[:800]
-        with open(ogg, "rb") as fh:
-            r = requests.post("https://api.groq.com/openai/v1/audio/transcriptions",
-                              headers={"Authorization": f"Bearer {key}"}, data=data, files={"file": ("a.ogg", fh)}, timeout=300)
-        if r.status_code == 429:
-            raise RuntimeError("groq rate limit (free tier) — retry later")
-        r.raise_for_status()
-        return [{"start": round(s["start"], 2), "end": round(s["end"], 2), "text": s["text"].strip()}
-                for s in r.json().get("segments", []) if s["text"].strip()]
+        interval = self.cfg["groq_min_interval"]
+        last_err = None
+        for attempt in range(5):
+            gap = interval - (time.monotonic() - self._last_groq)   # pace requests to stay under the free tier's 20/min
+            if gap > 0:
+                time.sleep(gap)
+            with open(ogg, "rb") as fh:
+                r = requests.post("https://api.groq.com/openai/v1/audio/transcriptions",
+                                  headers={"Authorization": f"Bearer {key}"}, data=data,
+                                  files={"file": ("a.ogg", fh)}, timeout=300)
+            self._last_groq = time.monotonic()
+            if r.status_code == 429:                            # free-tier rate limit: back off and retry, don't burn an attempt
+                wait = float(r.headers.get("retry-after") or min(60, 10 * (attempt + 1)))
+                print(f"[asr] groq rate limited, waiting {wait:.0f}s", flush=True)
+                time.sleep(min(wait, 60))
+                last_err = "rate limit"
+                continue
+            if r.status_code >= 500:                            # transient server error
+                time.sleep(min(30, 5 * (attempt + 1)))
+                last_err = f"server {r.status_code}"
+                continue
+            r.raise_for_status()
+            return [{"start": round(s["start"], 2), "end": round(s["end"], 2), "text": s["text"].strip()}
+                    for s in r.json().get("segments", []) if s["text"].strip()]
+        raise RuntimeError(f"groq transcription failed after retries ({last_err})")
 
     # ---------------------------------------------------------------- public
     def transcribe(self, audio: Path) -> dict:

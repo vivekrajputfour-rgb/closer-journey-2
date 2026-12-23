@@ -53,6 +53,7 @@ def settings() -> dict:
             "beam_size": int(env("ASR_BEAM_SIZE", "5")),
             "device": env("ASR_DEVICE", "auto"),
             "groq_model": env("GROQ_MODEL", "whisper-large-v3"),
+            "groq_min_interval": float(env("GROQ_MIN_INTERVAL", "3.2")),   # seconds between Groq calls; keeps us under the free tier's 20/min
         },
         "analysis": {
             "model": env("ANALYSIS_MODEL", "claude-haiku-5-5"),
