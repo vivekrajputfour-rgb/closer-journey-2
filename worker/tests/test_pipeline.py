@@ -202,6 +202,41 @@ def test_full_flow_and_journey(store):
     assert pipeline.journeys(store, builder=JourneyBuilder(rubric, client=claude)) == {"journeys": 0, "errors": 0}  # nothing stale
 
 
+def test_transcribe_requeues_on_rate_limit(store):
+    from closerqa.transcribe import RateLimited
+    run_sync(store)
+    class Limited(FakeTranscriber):
+        def transcribe(self, path):
+            raise RateLimited("cap")
+    drive, tr = FakeDrive(FILES), Limited()
+    real = drive.download
+    def dl(fid, dest):
+        tr.current = fid
+        return real(fid, dest)
+    drive.download = dl
+    res = pipeline.transcribe(store, drive=drive, transcriber=tr)
+    assert res["transcribed"] == 0 and res["errors"] == 0          # a rate limit is not an error
+    assert not store.b.select("calls", {"status": "error"})        # nothing permanently failed; all still queued
+
+
+def test_drain_interleaves_transcribe_and_analyze(store):
+    run_sync(store)
+    drive, tr = FakeDrive(FILES), FakeTranscriber()
+    real_dl = drive.download
+    def dl(fid, dest):
+        tr.current = fid
+        return real_dl(fid, dest)
+    drive.download = dl
+    claude = FakeClaude()
+    rubric = load_rubric_file()
+    res = pipeline.transcribe_and_analyze(store, drive=drive, transcriber=tr,
+                                          analyzer=Analyzer(rubric, client=claude))
+    assert res["transcribed"] == 7 and res["analysed"] == 7      # both ran in one pass
+    assert store.counts() == {"done": 7, "skipped": 1}           # every call transcribed AND analysed
+    runs = store.b.select("worker_runs", {"stage": "analyze"})
+    assert runs and all(r["errors"] == 0 for r in runs)          # one analyze run row, interleaved batches not logged separately
+
+
 def test_link_contact_name_merges_and_rebuilds_journey(store):
     run_sync(store)
     leads = store.b.select("leads")

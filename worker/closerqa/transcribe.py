@@ -18,6 +18,11 @@ import tempfile
 import time
 from pathlib import Path
 
+
+class RateLimited(RuntimeError):
+    """Raised when Groq's hourly/daily audio cap is hit. The caller requeues the call (no attempt
+    consumed) and stops the run, so the next scheduled run resumes once the cap window resets."""
+
 from .config import settings
 
 
@@ -144,9 +149,8 @@ class Transcriber:
         if self.prompt:
             data["prompt"] = self.prompt[:800]
         interval = self.cfg["groq_min_interval"]
-        last_err = None
-        for attempt in range(5):
-            gap = interval - (time.monotonic() - self._last_groq)   # pace requests to stay under the free tier's 20/min
+        for attempt in range(3):
+            gap = interval - (time.monotonic() - self._last_groq)   # pace requests to stay under the tier's requests/min
             if gap > 0:
                 time.sleep(gap)
             with open(ogg, "rb") as fh:
@@ -154,20 +158,19 @@ class Transcriber:
                                   headers={"Authorization": f"Bearer {key}"}, data=data,
                                   files={"file": ("a.ogg", fh)}, timeout=300)
             self._last_groq = time.monotonic()
-            if r.status_code == 429:                            # free-tier rate limit: back off and retry, don't burn an attempt
-                wait = float(r.headers.get("retry-after") or min(60, 10 * (attempt + 1)))
-                print(f"[asr] groq rate limited, waiting {wait:.0f}s", flush=True)
-                time.sleep(min(wait, 60))
-                last_err = "rate limit"
-                continue
-            if r.status_code >= 500:                            # transient server error
-                time.sleep(min(30, 5 * (attempt + 1)))
-                last_err = f"server {r.status_code}"
+            if r.status_code == 429:                            # rate limit — a short retry covers brief RPM bursts;
+                wait = float(r.headers.get("retry-after") or 5)  # a long retry-after means the hourly/daily audio cap is hit
+                if attempt < 2 and wait <= 30:
+                    time.sleep(wait)
+                    continue
+                raise RateLimited(f"groq audio cap reached (provider asked to wait {wait:.0f}s)")
+            if r.status_code >= 500 and attempt < 2:             # transient server error
+                time.sleep(5 * (attempt + 1))
                 continue
             r.raise_for_status()
             return [{"start": round(s["start"], 2), "end": round(s["end"], 2), "text": s["text"].strip()}
                     for s in r.json().get("segments", []) if s["text"].strip()]
-        raise RuntimeError(f"groq transcription failed after retries ({last_err})")
+        raise RateLimited("groq rate limit")
 
     # ---------------------------------------------------------------- public
     def transcribe(self, audio: Path) -> dict:

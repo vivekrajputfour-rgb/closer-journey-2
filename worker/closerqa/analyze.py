@@ -199,7 +199,7 @@ def compute_score(result: dict, rubric: dict) -> dict:
     allow_na = {c["id"]: c.get("allow_na", False) for c in rubric["checks"]}
     scores: dict[str, float | None] = {}
     for c in result.get("checks", []):
-        if c.get("id") not in weights:
+        if not isinstance(c, dict) or c.get("id") not in weights:
             continue
         s = c.get("score")
         if s is None and not allow_na[c["id"]]:
@@ -211,7 +211,7 @@ def compute_score(result: dict, rubric: dict) -> dict:
     wsum = sum(weights[k] for k in applicable) or 1
     base = sum(weights[k] * (min(v, sc["scale_max"]) / sc["scale_max"]) for k, v in applicable.items()) / wsum * 100
     sev = {g["id"]: g["severity"] for g in rubric["guardrails"]}
-    breached = {b["id"] for b in result.get("guardrail_breaches", []) if b.get("id") in sev}
+    breached = {b["id"] for b in result.get("guardrail_breaches", []) if isinstance(b, dict) and b.get("id") in sev}
     n_major = sum(1 for b in breached if sev[b] == "major")
     n_minor = sum(1 for b in breached if sev[b] == "minor")
     critical = any(sev[b] == "critical" for b in breached)
@@ -248,6 +248,8 @@ def normalise_concerns(raw: list[dict] | None, rubric: dict) -> list[dict]:
     topics = {t["id"]: t["name"] for t in rubric.get("concern_topics") or []}
     out = []
     for c in raw or []:
+        if not isinstance(c, dict):          # model occasionally returns a bare string instead of an object
+            continue
         text = (c.get("concern") or "").strip()
         if not text:
             continue
@@ -266,14 +268,14 @@ def normalise_concerns(raw: list[dict] | None, rubric: dict) -> list[dict]:
 
 def finalise(result: dict, segments: list[dict], rubric: dict, model: str, usage=(0, 0)) -> dict:
     scored = compute_score(result, rubric)
-    by_id = {c["id"]: c for c in result.get("checks", []) if c.get("id")}
+    by_id = {c["id"]: c for c in result.get("checks", []) if isinstance(c, dict) and c.get("id")}
     checks = [{"id": c["id"], "name": c["name"], "weight": c["weight"], "score": scored["check_scores"][c["id"]],
                "reasoning": by_id.get(c["id"], {}).get("reasoning", "Not assessed"),
                "evidence": by_id.get(c["id"], {}).get("evidence")} for c in rubric["checks"]]
     gmeta = {g["id"]: g for g in rubric["guardrails"]}
     breaches = [{"id": b["id"], "name": gmeta[b["id"]]["name"], "severity": gmeta[b["id"]]["severity"],
                  "evidence": b.get("evidence"), "reasoning": b.get("reasoning", "")}
-                for b in result.get("guardrail_breaches", []) if b.get("id") in gmeta]
+                for b in result.get("guardrail_breaches", []) if isinstance(b, dict) and b.get("id") in gmeta]
     seen, uniq = set(), []
     for b in breaches:                       # one flag per guardrail per call
         if b["id"] not in seen:

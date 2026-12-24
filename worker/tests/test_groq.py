@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from closerqa import transcribe as T
-from closerqa.transcribe import Transcriber
+from closerqa.transcribe import RateLimited, Transcriber
 
 
 def _resp(status, segments=None, headers=None):
@@ -49,5 +49,5 @@ def test_groq_gives_up_after_retries(monkeypatch, tmp_path):
     try:
         tr._run_groq(tmp_path / "a.ogg", tmp_path)
         assert False, "should have raised"
-    except RuntimeError as e:
-        assert "rate limit" in str(e)
+    except RateLimited:
+        pass                                    # caller requeues the call and stops the run

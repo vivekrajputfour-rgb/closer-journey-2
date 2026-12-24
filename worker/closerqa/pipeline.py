@@ -2,6 +2,7 @@
 for the next run (stale locks are released by claim_calls after 45 minutes)."""
 from __future__ import annotations
 
+import os
 import socket
 import tempfile
 import time
@@ -13,7 +14,7 @@ from .config import settings
 from .drive import Drive
 from .filenames import IST, closer_name_from_owner, is_audio_name, norm_name, parse_filename
 from .journey import JourneyBuilder
-from .transcribe import Transcriber
+from .transcribe import RateLimited, Transcriber
 
 HOST = socket.gethostname()
 MAX_ATTEMPTS = {"transcribe": 3, "analyze": 3}
@@ -88,12 +89,12 @@ def sync(store, drive: Drive | None = None, now: datetime | None = None) -> dict
 
 # ---------------------------------------------------------------------- 2. transcribe (GPU)
 def transcribe(store, drive: Drive | None = None, budget_min: float = 480, batch: int = 4, limit: int | None = None,
-               transcriber: Transcriber | None = None) -> dict:
+               transcriber: Transcriber | None = None, log: bool = True) -> dict:
     drive = drive or Drive()
     rubric = rubric_for(store)
     tr = transcriber or Transcriber(rubric.get("glossary"))
-    run = store.run_start("transcribe", HOST)
-    t0, done, errors = time.time(), 0, 0
+    run = store.run_start("transcribe", HOST) if log else None
+    t0, done, errors, capped = time.time(), 0, 0, False
     try:
         while time.time() - t0 < budget_min * 60 and (limit is None or done + errors < limit):
             calls = store.claim("transcribe", batch, HOST)
@@ -110,22 +111,65 @@ def transcribe(store, drive: Drive | None = None, budget_min: float = 480, batch
                         store.save_transcript(c["id"], res)
                         done += 1
                         print(f"[transcribe] {c['file_name']}: {len(res['segments'])} segments, {res['audio_seconds']:.0f}s audio", flush=True)
+                    except RateLimited as e:                                       # cap hit: requeue free, stop the run
+                        store.set_call(c["id"], status="queued", locked_at=None, locked_by=None, attempts=max(0, c["attempts"] - 1))
+                        print(f"[transcribe] {e} — requeued {c['file_name']}, stopping this run (resumes next cycle)", flush=True)
+                        capped = True
+                        break
                     except Exception as e:                                         # noqa: BLE001
                         errors += 1
                         store.fail(c["id"], "transcribe", f"{type(e).__name__}: {e}", c["attempts"], MAX_ATTEMPTS["transcribe"], "queued")
                         print(f"[transcribe] FAILED {c['file_name']}: {e}", flush=True)
-        store.run_end(run, done, errors, f"{(time.time() - t0) / 60:.1f} min")
+            if capped:
+                break
+        if log:
+            store.run_end(run, done, errors, f"{(time.time() - t0) / 60:.1f} min")
     except Exception as e:                                                         # noqa: BLE001
-        store.run_end(run, done, errors + 1, f"crashed: {e}")
+        if log:
+            store.run_end(run, done, errors + 1, f"crashed: {e}")
         raise
     return {"transcribed": done, "errors": errors}
 
 
+def transcribe_and_analyze(store, budget_min: float = 280, drive: Drive | None = None,
+                           transcriber: Transcriber | None = None, analyzer: Analyzer | None = None) -> dict:
+    """Transcribe and analyse interleaved in one process, so analysis trails transcription closely
+    instead of waiting for the whole backlog to transcribe first. Logs one 'transcribe' and one
+    'analyze' worker-run row for the whole pass. Skips transcription when Groq has no key (analysis still runs)."""
+    rubric = rubric_for(store)
+    tr = transcriber or Transcriber(rubric.get("glossary"))
+    az = analyzer or Analyzer(rubric)
+    do_tr = not (getattr(tr, "engine", None) == "groq" and not os.environ.get("GROQ_API_KEY"))
+    if do_tr:
+        drive = drive or Drive()
+    run_t = store.run_start("transcribe", HOST)
+    run_a = store.run_start("analyze", HOST)
+    t0, td, te, ad, ae = time.time(), 0, 0, 0, 0
+    try:
+        while time.time() - t0 < budget_min * 60:
+            remaining = budget_min - (time.time() - t0) / 60
+            r = (transcribe(store, drive=drive, transcriber=tr, budget_min=remaining, limit=6, log=False)
+                 if do_tr else {"transcribed": 0, "errors": 0})
+            a = analyze(store, analyzer=az, budget_min=remaining, limit=18, log=False)
+            td += r["transcribed"]; te += r["errors"]; ad += a["analysed"]; ae += a["errors"]
+            if r["transcribed"] + r["errors"] + a["analysed"] + a["errors"] == 0:
+                break                                                  # both queues empty for now
+        mins = f"{(time.time() - t0) / 60:.1f} min"
+        store.run_end(run_t, td, te, mins if do_tr else "skipped (no GROQ_API_KEY)")
+        store.run_end(run_a, ad, ae, f"{mins}, rubric {rubric['version']}")
+    except Exception as e:                                             # noqa: BLE001
+        store.run_end(run_t, td, te + 1, f"crashed: {e}")
+        store.run_end(run_a, ad, ae, "")
+        raise
+    return {"transcribed": td, "transcribe_errors": te, "analysed": ad, "analyse_errors": ae}
+
+
 # ---------------------------------------------------------------------- 3. analyze (CPU + Claude Haiku)
-def analyze(store, budget_min: float = 40, batch: int = 8, limit: int | None = None, analyzer: Analyzer | None = None) -> dict:
+def analyze(store, budget_min: float = 40, batch: int = 8, limit: int | None = None, analyzer: Analyzer | None = None,
+            log: bool = True) -> dict:
     rubric = rubric_for(store)
     az = analyzer or Analyzer(rubric)
-    run = store.run_start("analyze", HOST)
+    run = store.run_start("analyze", HOST) if log else None
     closers = {c["id"]: c["name"] for c in store.b.select("closers")}
     t0, done, errors = time.time(), 0, 0
     try:
@@ -150,9 +194,11 @@ def analyze(store, budget_min: float = 40, batch: int = 8, limit: int | None = N
                     back = "transcribed" if c["status"] != "done" and not c.get("reanalyse") else "done"
                     store.fail(c["id"], "analyze", f"{type(e).__name__}: {e}", c["attempts"], MAX_ATTEMPTS["analyze"], back)
                     print(f"[analyze] FAILED {c['file_name']}: {e}", flush=True)
-        store.run_end(run, done, errors, f"{(time.time() - t0) / 60:.1f} min, rubric {rubric['version']}")
+        if log:
+            store.run_end(run, done, errors, f"{(time.time() - t0) / 60:.1f} min, rubric {rubric['version']}")
     except Exception as e:                                                         # noqa: BLE001
-        store.run_end(run, done, errors + 1, f"crashed: {e}")
+        if log:
+            store.run_end(run, done, errors + 1, f"crashed: {e}")
         raise
     return {"analysed": done, "errors": errors}
 

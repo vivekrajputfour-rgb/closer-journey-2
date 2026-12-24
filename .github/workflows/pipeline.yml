@@ -39,6 +39,7 @@ jobs:
       ASR_ENGINE: groq
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       GROQ_MODEL: ${{ vars.GROQ_MODEL || 'whisper-large-v3' }}   # set to whisper-large-v3-turbo to stay strictly on the free tier
+      GROQ_MIN_INTERVAL: ${{ vars.GROQ_MIN_INTERVAL || '3.2' }}   # seconds between calls; 3.2 suits the free tier, set ~0.4 after adding Groq billing to go faster
       # Daily follow-up e-mail through the company Google Workspace (optional). Recipients and on/off are set in Dashboard -> Train -> Email.
       GMAIL_USER: ${{ secrets.GMAIL_USER }}
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -61,10 +62,6 @@ jobs:
         if: env.ZOHO_REFRESH_TOKEN != ''
         working-directory: worker
         run: python -m closerqa crm
-      - name: Transcribe new recordings (Groq Whisper, no GPU)
-        if: env.GROQ_API_KEY != ''
+      - name: Transcribe (Groq) + analyse interleaved, rebuild journeys + follow-ups, refresh playbooks, send the morning e-mail if due
         working-directory: worker
-        run: python -m closerqa transcribe --budget-min 280
-      - name: Analyse calls, rebuild journeys + follow-ups, refresh playbooks, send the morning e-mail if due
-        working-directory: worker
-        run: python -m closerqa analyze --budget-min 40
+        run: python -m closerqa drain --budget-min 280
